@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.21)
+project(DMSpeaksLiteWorkspace LANGUAGES CXX)
+include(CTest)
+add_subdirectory(companion)
+option(LITE_SETUP "Build the recorded-edition game installer helper" OFF)
+if(LITE_SETUP)
+    add_subdirectory(installer)
+endif()

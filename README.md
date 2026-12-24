@@ -4,7 +4,9 @@
 
 **Recorded edition · Beta preview for WoW Forever, English (US)**
 
-The [add-on source and an offline playback test](recorded/) are available here. The new Windows companion and recording pack are in private testing. The [earlier Beta 12.8 downloads](https://github.com/mwilckenGitHub/DMSpeaks-Lite/releases/tag/v0.1.0-beta.12.8) belong to the Spoken-based edition. They cannot install this preview.
+[Game add-on and playback test](recorded/) · [Build the desktop companion](recorded/desktop/) · [Report an issue](https://github.com/mwilckenGitHub/DMSpeaks-Lite/issues)
+
+This repository contains the player, Windows companion, speech helpers and installer source. The recorded edition’s installer and game audio are separate from the source download. The [earlier Beta 12.8 downloads](https://github.com/mwilckenGitHub/DMSpeaks-Lite/releases/tag/v0.1.0-beta.12.8) are for the Spoken-based edition.
 
 [![Donate with PayPal](https://img.shields.io/badge/Donate_with_PayPal-003087?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/paypalme/2ManySecrets)
 

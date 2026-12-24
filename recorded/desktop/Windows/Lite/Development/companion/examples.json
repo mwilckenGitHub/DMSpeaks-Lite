@@ -1,0 +1,10 @@
+{"characters":[
+ {"name":"Aveline","realm":"Silverpine","level":37,"race":"Human","class":"Mage","gender":"female","linked":true},
+ {"name":"Bromrik","realm":"Highpass","level":52,"race":"Dwarf","class":"Paladin","gender":"male"},
+ {"name":"Lunarae","realm":"Silverpine","level":29,"race":"Night Elf","class":"Druid","gender":"female"},
+ {"name":"Morzak","realm":"Emberfall","level":60,"race":"Orc","class":"Warrior","gender":"male"},
+ {"name":"Nimblewick","realm":"Highpass","level":16,"race":"Gnome","class":"Rogue","gender":"male"},
+ {"name":"Sahri","realm":"Emberfall","level":44,"race":"Troll","class":"Priest","gender":"female"},
+ {"name":"Tharun","realm":"Emberfall","level":26,"race":"Tauren","class":"Shaman","gender":"male"},
+ {"name":"Veska","realm":"Silverpine","level":12,"race":"Undead","class":"Warlock","gender":"female"}
+]}

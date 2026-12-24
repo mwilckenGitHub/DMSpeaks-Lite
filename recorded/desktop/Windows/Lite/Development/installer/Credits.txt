@@ -1,0 +1,30 @@
+DM Speaks Lite for WoW
+Recorded edition - Private Windows preview
+
+Includes the desktop companion, the DMSpeaksLiteQuest add-on and 8,987 Ogg Vorbis recordings. No additional voice pack is required. Keep this evaluation build private.
+
+Close the game and Lite before installation, repair or removal. Select the WoW client folder containing Wow.exe. After installation, enable DMSpeaks Lite in AddOns and type /dmlite in the game. Lite reads the saved names on this computer. Type /reload in WoW or log out to sync details. Use Refresh in Lite to scan again. Adventurer works offline. Fetch names is optional and may incur service charges. Personal audio stays on the desktop unless you apply the line to WoW.
+
+The MIT license for DMSpeaks code and the user agreement are installed alongside this file. Recordings and trademarks have their own terms.
+
+Speaker names, titles and model identifiers use the DMSpeaks recording index and data from Efficient Games (https://efficient.games), adapted for this edition under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Six older model references use the vMaNGOS world database. Character and game art belong to their respective owners.
+Optional NPC model images are retrieved from https://warcrafthub.com/ by numeric model ID. Images are cached privately on this computer for up to 14 days. Turn off this lookup in Settings. No character name is sent to Warcraft Hub. Blizzard Armory player portrait lookup is a separate setting.
+https://warcrafthub.com/terms
+
+Qt 6.9.1, Qt Group and contributors, dynamically linked
+https://www.qt.io/licensing/open-source-lgpl-obligations
+https://download.qt.io/archive/qt/6.9/6.9.1/
+See lgpl.txt and gpl.txt for the GNU LGPL v3 and GPL v3. Shared Qt libraries can be replaced with compatible versions.
+
+FFmpeg and its contributors
+https://ffmpeg.org/
+https://www.gyan.dev/ffmpeg/builds/
+See ffmpeg_license.txt for the accompanying Windows command-line build license. Qt Multimedia uses additional FFmpeg shared libraries.
+
+zlib, Jean-loup Gailly and Mark Adler
+https://zlib.net/zlib_license.html
+MinGW-w64 and GCC runtime libraries
+https://www.mingw-w64.org/
+https://gcc.gnu.org/onlinedocs/libstdc++/manual/license.html
+NSIS, contributors to the Nullsoft Scriptable Install System
+https://nsis.sourceforge.io/License

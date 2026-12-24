@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+<class>Workspace</class>
+<widget class="QWidget" name="Workspace"><property name="windowTitle"><string>DM Speaks Lite</string></property><layout class="QVBoxLayout" name="page"><property name="leftMargin"><number>9</number></property><property name="topMargin"><number>9</number></property><property name="rightMargin"><number>9</number></property><property name="bottomMargin"><number>9</number></property><property name="spacing"><number>10</number></property>
+<item><layout class="QHBoxLayout" name="body"><property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property><property name="spacing"><number>14</number></property>
+<item><widget class="QFrame" name="profiles"><layout class="QVBoxLayout" name="rail"><property name="leftMargin"><number>15</number></property><property name="topMargin"><number>15</number></property><property name="rightMargin"><number>15</number></property><property name="bottomMargin"><number>15</number></property><property name="spacing"><number>12</number></property>
+<item><layout class="QHBoxLayout" name="railHead"><property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property><property name="spacing"><number>10</number></property>
+<item><widget class="QLabel" name="profileTitle"><property name="text"><string>Character profiles</string></property></widget></item>
+<item><spacer name="fillCount"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint"><size><width>10</width><height>1</height></size></property></spacer></item>
+<item><widget class="QLabel" name="profileCount"><property name="text"><string>0</string></property></widget></item>
+</layout></item>
+<item><widget class="QLineEdit" name="filter"><property name="placeholderText"><string>Search name or realm</string></property><property name="clearButtonEnabled"><bool>true</bool></property></widget></item>
+<item><widget class="QListWidget" name="people"></widget></item>
+<item><widget class="QCheckBox" name="older"><property name="text"><string>Show other saved characters</string></property></widget></item>
+<item><widget class="QLabel" name="source"><property name="text"><string>Choose your WoW folder to find characters</string></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+<item><layout class="QHBoxLayout" name="rosterActions"><property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property><property name="spacing"><number>10</number></property>
+<item><widget class="QPushButton" name="openRoster"><property name="text"><string>WoW folder…</string></property></widget></item>
+<item><widget class="QPushButton" name="refresh"><property name="text"><string>Refresh</string></property></widget></item>
+</layout></item>
+</layout></widget></item>
+<item><widget class="QFrame" name="panel"><layout class="QVBoxLayout" name="content"><property name="leftMargin"><number>21</number></property><property name="topMargin"><number>21</number></property><property name="rightMargin"><number>21</number></property><property name="bottomMargin"><number>21</number></property><property name="spacing"><number>12</number></property>
+<item><layout class="QHBoxLayout" name="identity"><property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property><property name="spacing"><number>15</number></property>
+<item><widget class="QLabel" name="portrait"></widget></item>
+<item><layout class="QVBoxLayout" name="hero"><property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property><property name="spacing"><number>4</number></property>
+<item><widget class="QLabel" name="character"><property name="text"><string>Choose a character</string></property></widget></item>
+<item><widget class="QLabel" name="meta"><property name="text"><string>Select a WoW folder from File.</string></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+</layout></item>
+<item><spacer name="heroSpace"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint"><size><width>10</width><height>1</height></size></property></spacer></item>
+<item><widget class="QLabel" name="crest"></widget></item>
+</layout></item>
+<item><widget class="QFrame" name="rule1"><property name="maximumSize"><size><width>16777215</width><height>1</height></size></property></widget></item>
+<item><layout class="QHBoxLayout" name="packRow"><property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property><property name="spacing"><number>10</number></property>
+<item><layout class="QVBoxLayout" name="packHeading"><property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property><property name="spacing"><number>3</number></property>
+<item><widget class="QLabel" name="heading"><property name="text"><string>Recorded dialogue</string></property></widget></item>
+<item><widget class="QLabel" name="packInfo"><property name="text"><string>Open a recording ZIP from File</string></property></widget></item>
+</layout></item>
+<item><spacer name="packSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint"><size><width>10</width><height>1</height></size></property></spacer></item>
+<item><widget class="QPushButton" name="namePreview"><property name="text"><string>Fetch Names…</string></property></widget></item>
+<item><widget class="QPushButton" name="openPack"><property name="text"><string>Open ZIP…</string></property></widget></item>
+</layout></item>
+<item><layout class="QHBoxLayout" name="findRow"><property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property><property name="spacing"><number>10</number></property>
+<item><widget class="QLineEdit" name="search"><property name="placeholderText"><string>Search dialogue, quest or line number</string></property><property name="clearButtonEnabled"><bool>true</bool></property></widget></item>
+<item><widget class="QComboBox" name="kind"></widget></item>
+</layout></item>
+<item><widget class="QTreeWidget" name="lines"><column><property name="text"><string>Line</string></property></column><column><property name="text"><string>Dialogue</string></property></column><column><property name="text"><string>Stage</string></property></column></widget></item>
+<item><layout class="QHBoxLayout" name="detailRow" stretch="0,1,0">
+<item><widget class="QLabel" name="speakerPortrait"><property name="accessibleName"><string>Speaker portrait</string></property></widget></item>
+<item><layout class="QVBoxLayout" name="speakerDetails"><property name="spacing"><number>3</number></property>
+<item><widget class="QLabel" name="speakerName"><property name="textFormat"><enum>Qt::PlainText</enum></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+<item><widget class="QLabel" name="detail"><property name="wordWrap"><bool>true</bool></property></widget></item>
+</layout></item>
+<item><widget class="QComboBox" name="part"><property name="toolTip"><string>Play the assembled line or inspect an original Ogg clip</string></property></widget></item>
+</layout></item>
+<item><widget class="QTextBrowser" name="script"></widget></item>
+<item><layout class="QHBoxLayout" name="transport"><property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property><property name="spacing"><number>8</number></property>
+<item><widget class="QPushButton" name="play"><property name="text"><string>Play</string></property></widget></item>
+<item><widget class="QPushButton" name="pause"><property name="text"><string>Pause</string></property></widget></item>
+<item><widget class="QPushButton" name="stop"><property name="text"><string>Stop</string></property></widget></item>
+<item><widget class="QPushButton" name="skip"><property name="text"><string>Skip</string></property></widget></item>
+<item><widget class="QSlider" name="position"><property name="orientation"><enum>Qt::Horizontal</enum></property></widget></item>
+<item><widget class="QLabel" name="clock"><property name="text"><string>0:00 / 0:00</string></property></widget></item>
+<item><widget class="QPushButton" name="loop"><property name="text"><string>Loop</string></property><property name="checkable"><bool>true</bool></property></widget></item>
+</layout></item>
+<item><layout class="QHBoxLayout" name="messageRow"><property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property><property name="spacing"><number>10</number></property>
+<item><widget class="QLabel" name="state"><property name="text"><string>Ready</string></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+<item><spacer name="statusSpring"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint"><size><width>10</width><height>1</height></size></property></spacer></item>
+<item><widget class="QLabel" name="command"></widget></item>
+</layout></item>
+</layout></widget></item>
+</layout></item>
+</layout></widget>
+<resources/>
+<connections/>
+</ui>

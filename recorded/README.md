@@ -1,6 +1,6 @@
 # Recorded edition · game player
 
-This directory contains the Lua player and module manifests from the recorded preview, plus the companion’s personal name template. The generated dialogue catalog, voice recordings, icons, player data and Windows application are separate. Copying this directory into AddOns alone will leave required files missing.
+This directory contains the Lua player and module manifests from the recorded preview, plus the companion’s personal name template. The [desktop companion and installer source](desktop/) are available here. The generated dialogue catalog, voice recordings, game artwork and player data are separate. Copying this directory into AddOns alone will leave required files missing.
 
 ## Run the offline example
 

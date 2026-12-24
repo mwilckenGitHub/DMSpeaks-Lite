@@ -1,0 +1,65 @@
+QWidget { color:#f0ede5; font: 14px "Segoe UI", "Ubuntu", sans-serif; }
+QWidget#Workspace, QScrollArea { background:#161718; border:0; }
+#profiles, #panel { border:1px solid #514c41; border-radius:10px; }
+QMenuBar { background:#232422; padding:2px 6px; border-bottom:1px solid #443f35; }
+QMenuBar::item { background:transparent; padding:4px 10px; }
+QMenuBar::item:selected, QMenuBar::item:pressed { background:#50432c; color:#ffe5ae; }
+QMenu::item:disabled { color:#85827c; }
+QMenu::separator { height:1px; margin:4px 8px; background:#504c42; }
+#profiles { background:#1c1e1c; }
+#panel { background:#242421; }
+#title { font-size:23px; font-weight:700; }
+#game, #meta, #source, #packInfo, #command, #clock { color:#c5bfb2; font-size:13px; }
+#profileCount { color:#edca8b; background:#393328; border-radius:10px; padding:2px 9px; font-weight:bold; }
+#profileTitle, #heading { font-weight:600; font-size:18px; }
+#character { font: bold 30px "Georgia", "DejaVu Serif"; color:#f5d79d; }
+#meta { font-size:15px; }
+#rule1 { background:#514c41; border:0; }
+#detail, #state { color:#e3bb73; font-weight:600; font-size:13px; }
+#command { font-family:monospace; }
+QPushButton, QComboBox, QLineEdit { border-radius:6px; border:1px solid #615b4e; padding:7px 12px; background:#31332e; }
+QPushButton { font-weight:500; }
+QLineEdit { background:#181a18; selection-background-color:#68502b; }
+QPushButton:hover, QComboBox:hover { background:#413d33; border-color:#d3ac6a; }
+QPushButton:focus, QLineEdit:focus, QComboBox:focus, QListWidget:focus, QTreeWidget:focus { border-color:#e3bb73; }
+QPushButton:checked { background:#54452b; border-color:#bb985c; color:#ffde9b; }
+QPushButton:disabled, QLineEdit:disabled { color:#99958b; border-color:#45433b; }
+QPushButton::menu-indicator { subcontrol-position:right center; right:5px; }
+#fileMenu, #settingsMenu { padding-right:21px; }
+QMenu, QComboBox QAbstractItemView { background:#252621; border:1px solid #615b4e; padding:5px; }
+QMenu::item { padding:7px 22px; }
+QMenu::item:selected, QComboBox QAbstractItemView::item:selected { background:#50432c; }
+#namePreview:enabled, #play:enabled { background:#e3bb73; color:#241e13; font-weight:bold; border-color:#edcf97; }
+#namePreview:enabled:hover, #play:enabled:hover { background:#f1cf90; }
+QListWidget { background:transparent; border:1px solid transparent; outline:0; }
+QListWidget::item { border:1px solid transparent; border-radius:7px; margin-bottom:5px; padding-left:5px; }
+QListWidget::item:hover, QTreeWidget::item:hover { background:#30302b; }
+QListWidget::item:selected { background:#383326; border-color:#bb985c; }
+QTreeWidget, QTextBrowser { background:#1b1d1b; border:1px solid #514c41; border-radius:6px; outline:0; }
+QTreeWidget::item { padding:7px 5px; border:0; border-bottom:1px solid #373830; }
+QTreeWidget::item:selected { background:#483b25; color:#ffe0a4; }
+QHeaderView::section { background:#32322c; color:#e8d6b3; font-size:13px; font-weight:bold; border:0; padding:7px 8px; }
+QTextBrowser { padding:6px 10px; font:17px "Georgia", "DejaVu Serif"; color:#f0e8d7; }
+QScrollBar:vertical { width:12px; background:#1c1d1a; margin:2px; }
+QScrollBar::handle:vertical { background:#716958; min-height:24px; border-radius:4px; }
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height:0; }
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background:none; }
+QSlider::groove:horizontal { background:#494840; height:5px; border-radius:2px; }
+QSlider::sub-page:horizontal { background:#bb985c; }
+QSlider::handle:horizontal { width:12px; margin:-4px 0; background:#e3bb73; border-radius:6px; }
+
+QDialog, QDialog QWidget#qt_scrollarea_viewport { background:#222320; }
+QDialog QComboBox QAbstractItemView, QDialog QPlainTextEdit, QDialog QSpinBox {
+    background:#181a18; color:#f0ede5; selection-background-color:#68502b;
+}
+QDialog#speechEditor QPushButton, QDialog#speechEditor QLineEdit, QDialog#speechEditor QComboBox { padding:5px 8px; }
+QDialog QPushButton#startPreview, QDialog QPushButton#saveSpeechConnection {
+    background:#e3bb73; color:#211c12; border-color:#f1cf89; font-weight:600;
+}
+QDialog QPushButton#startPreview:disabled, QDialog QPushButton#saveSpeechConnection:disabled {
+    color:#9c968a; background:#383631; border-color:#56534a;
+}
+QDialog#speechEditor QListWidget::item:selected { color:#ffe5ad; font-weight:600; }
+QDialog#speechEditor QListWidget::item { margin-bottom:0; }
+
+#speakerName { color:#fff0ce; font-weight:600; font-size:16px; }
