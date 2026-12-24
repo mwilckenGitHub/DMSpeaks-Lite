@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: DMSpeaks Lite
+## Notes: Recorded dialogue. Drag the minimap button or use /dmlite settings.
+## Author: DMSpeaks
+## Version: 0.2.1-beta.1-build.2-private
+## IconTexture: Interface\AddOns\DMSpeaksLiteQuest\Mark.tga
+## SavedVariablesPerCharacter: DMSpeaksLiteQuestPrefs
+## Group: DMSpeaksLiteQuest
+## X-Part-Of: DMSpeaksLiteQuest
+
+Catalog.lua
+Index.lua
+Recorded.lua
+Speech.lua
+Panel.lua
+Controls.lua

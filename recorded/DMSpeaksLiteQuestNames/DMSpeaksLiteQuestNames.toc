@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: DMSpeaks Lite - Player Names
+## Notes: Use saved personal name clips when enabled for this character.
+## Version: 0.2.1-beta.1-build.2-private
+## IconTexture: Interface\AddOns\DMSpeaksLiteQuestNames\Icon.tga
+## Dependencies: DMSpeaksLiteQuest
+## Group: DMSpeaksLiteQuest
+## X-Part-Of: DMSpeaksLiteQuest
+## X-Child-Of: DMSpeaksLiteQuest
+Enable.lua
