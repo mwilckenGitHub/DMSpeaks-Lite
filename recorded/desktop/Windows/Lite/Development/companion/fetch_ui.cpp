@@ -350,8 +350,10 @@ void fetchNames(QWidget *parent,NameConnections &connections,const Selection &s,
             QHash<QString,QByteArray> takes;
             for(auto it=prepared.cbegin();it!=prepared.cend();++it)
                 takes.insert(s.line.file(it.key()),it.value());
+            const bool remembered=queue.selectPlayback(s.line.id);
             use(takes);
             refresh();
+            if(!remembered) status->setText("Playing this pronunciation. Lite could not save the choice for next time.");
         }
         if(!message.isEmpty()) status->setText(message);
     };

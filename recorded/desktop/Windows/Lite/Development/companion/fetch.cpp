@@ -324,14 +324,22 @@ QString playbackKey(const FetchPlan &plan,const QString &line,const Placements &
         identity<<i.key()<<plan.requests.at(i.value()).lookup;
     return "line/"+QString::fromLatin1(hash(QJsonDocument(identity).toJson(QJsonDocument::Compact)));
 }
+bool saveLine(QSettings &prefs,const FetchQueue &queue,const QString &line,const Placements &row) {
+    if(row.isEmpty() || !queue.completeLine(line)) return false;
+    QStringList keys;
+    for(int i:row) {
+        const auto &item=queue.plan.requests.at(i);
+        if(item.lookup.isEmpty()) return false;
+        keys.append(item.key);
+    }
+    prefs.setValue(playbackKey(queue.plan,line,row),keys);
+    return true;
+}
 void saveCompletedLines(const QString &root,const FetchQueue &queue,int index) {
     const auto &plan=queue.plan;
     QSettings prefs(root+"/playback.ini",QSettings::IniFormat);
     for(auto row=plan.placements.cbegin();row!=plan.placements.cend();++row) {
-        if(std::find(row->cbegin(),row->cend(),index)==row->cend() || !queue.completeLine(row.key())) continue;
-        QStringList keys;
-        for(int i:*row) keys.append(plan.requests.at(i).key);
-        prefs.setValue(playbackKey(plan,row.key(),*row),keys);
+        if(std::find(row->cbegin(),row->cend(),index)!=row->cend()) saveLine(prefs,queue,row.key(),*row);
     }
 }
 FetchPlan playbackPlan(const FetchPlan &plan,const QSettings &prefs) {
@@ -373,6 +381,15 @@ FetchPlan playbackPlan(const FetchPlan &plan,const QSettings &prefs) {
     }
     return read;
 }
+}
+// A cached pronunciation does not pass through receive(). Only a successful
+// audition makes it the selection. Browsing or checking a batch must not do so.
+bool FetchQueue::selectPlayback(const QString &line) const {
+    if(active() || scanning() || (stillCurrent && !stillCurrent())) return false;
+    QSettings prefs(root+"/playback.ini",QSettings::IniFormat);
+    if(!saveLine(prefs,*this,line,plan.placements.value(line))) return false;
+    prefs.sync();
+    return prefs.status()==QSettings::NoError;
 }
 // Offline scan. Do not use scan()/start(), contact a provider, or change a reservation.
 FetchQueue::Saved FetchQueue::playback(const QString &root,const QList<Line> &lines,

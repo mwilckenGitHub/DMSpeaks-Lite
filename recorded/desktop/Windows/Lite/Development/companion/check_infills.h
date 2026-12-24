@@ -686,6 +686,7 @@ last=last.."x";check(false)
             wait([&]{return !q.active();});
             require(q.state==FetchQueue::Paused && q.pending()==1 && q.phrases(it->id).isEmpty(),
                     "partial pair marked ready");
+            require(!q.selectPlayback(it->id),"partial pronunciation selected");
             require(read(owner)==prior && read(other).isEmpty(),"partial replacement displaced the prior name pair");
         }
         FetchQueue resumed(work.path(),send);
@@ -702,6 +703,18 @@ last=last.."x";check(false)
         pending(wave(120),{});
         require(read(owner)==pair && sends==2,"late duplicate changed a saved pair");
         qInfo("PASS line 813 prior pair, pause, character isolation, restart, complete replacement and late reply");
+        FetchQueue cached(work.path(),send);
+        cached.check(original);
+        require(!cached.pending() && read(owner)==pair,"browsing cached names changed playback");
+        cached.stillCurrent=[] {return false;};
+        require(!cached.selectPlayback(it->id) && read(owner)==pair,"stale selection changed playback");
+        cached.stillCurrent=[] {return true;};
+        require(cached.selectPlayback(it->id) && read(owner)==prior && read(other).isEmpty(),
+                "cached pronunciation did not survive restart");
+        cached.check(replacement);
+        require(read(owner)==prior && cached.selectPlayback(it->id) && read(owner)==pair && sends==2,
+                "switching back to an earlier pronunciation sent another request or lost a name");
+        qInfo("PASS selecting both saved pronunciations, no resend, stale profile ignored");
     }
     static void run(const std::shared_ptr<Library> &pack,auto wait) {
         auto &library=*pack;

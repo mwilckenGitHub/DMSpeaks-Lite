@@ -41,6 +41,7 @@ public:
     bool scanning() const {return reading;}
     bool saved(int index) const {return ready.contains(index);}
     bool completeLine(const QString &) const;
+    bool selectPlayback(const QString &line) const;
     int estimateSeconds() const;
     QString speakerNow() const;
     void start();
