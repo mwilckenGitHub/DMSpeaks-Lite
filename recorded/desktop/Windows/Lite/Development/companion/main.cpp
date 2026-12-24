@@ -566,8 +566,9 @@ struct Window : QMainWindow {
                 "File also opens a roster JSON or a saved DMSpeaksLite.lua.\n\n"
                 "Settings → Look up portraits on Blizzard Armory sends eligible visible characters’ names and regions to Blizzard. "
                 "At level 10 or above, log out of the game and try Refresh if a portrait is still missing.\n\n"
-                "Open the private beta 3, 4 or 5 ZIP without unzipping it. Select a character and a line. "
-                "The recorded voice says Adventurer. Choose a line in Name infills, then use Fetch names with a saved connection and the matching NPC voice. "
+                "Select a character and choose Fetch Names beside Recorded dialogue. If the selected line has no name, Lite finds one. "
+                "Start with Selected line, or choose Starting area for a batch. Check the service, pronunciation and request count before fetching. "
+                "Local and SSH Drama 3 connections use the surrounding dialogue when available. Missing names play as Adventurer. "
                 "Listen previews a complete line. Apply line to WoW saves the selected character’s name for that line. Class, race and gender use the available recordings. "
                 "Press Space to play or pause. Copy the command under the player to try that line in game.\n\n"
                 "Settings → Connections manages speech services. Online requests can incur charges. Playing bundled recordings never uses a service.");
