@@ -29,7 +29,7 @@ struct InfillTest {
         QFile file(path);
         require(file.open(QFile::WriteOnly|QFile::NewOnly) && file.write(bytes)==bytes.size(),"fixture write failed");
     }
-    static QByteArray wave() {
+    static QByteArray wave(int period=96) {
         QByteArray wav;
         QDataStream f(&wav,QIODevice::WriteOnly);
         f.setByteOrder(QDataStream::LittleEndian);
@@ -37,7 +37,7 @@ struct InfillTest {
         f.writeRawData("WAVEfmt ",8);
         f<<quint32(16)<<quint16(1)<<quint16(1)<<quint32(48000)<<quint32(96000)<<quint16(2)<<quint16(16);
         f.writeRawData("data",4);f<<quint32(9600);
-        for(int n=0;n<4800;++n) f<<qint16(10000*qSin(2*3.14159265*n/96));
+        for(int n=0;n<4800;++n) f<<qint16(10000*qSin(2*3.14159265*n/period));
         return wav;
     }
     static void checkRecovered(Library &library,const Character &player,const QString &folder,
@@ -642,6 +642,67 @@ last=last.."x";check(false)
         }
         qInfo("PASS starting area encoding and save failures preserve prior audio and block duplicate sends");
     }
+    static void checkPair(const QList<Line> &rows,const Character &owner,const VoiceRoute &route,auto wait) {
+        const auto it=std::find_if(rows.cbegin(),rows.cend(),[](const Line &r){return r.id=="813";});
+        require(it!=rows.cend(),"missing double greeting");
+        const QList<Line> lines{*it};
+        auto plan=[&](const QString &spelling){
+            return FetchPlan::build(lines,*it,owner,route,{},spelling,FetchPlan::Selected,{});
+        };
+        auto other=owner;
+        other.id+="-test";
+        const auto original=plan("Kelvara"), replacement=plan("Toravel");
+        require(original.requests.size()==2 && replacement.requests.size()==2,"missing separate name edits");
+        QTemporaryDir work;
+        require(work.isValid(),"pair test folder");
+        auto read=[&](const Character &p){
+            return FetchQueue::playback(work.path(),lines,p,{route}).value(it->id);
+        };
+        // Seed the pre-upgrade, per-phrase playback index with a complete pair.
+        personal::Clips prior;
+        {
+            QSettings prefs(work.filePath("playback.ini"),QSettings::IniFormat);
+            for(const auto &request:original.requests) {
+                const auto bytes=personal::encode(wave(87+prior.size()*7));
+                const auto header=QCryptographicHash::hash(request.key.toLatin1()+bytes,QCryptographicHash::Sha256).toHex();
+                write(work.filePath(request.key+".take"),header+bytes);
+                prefs.setValue(request.lookup,request.key);
+                prior.insert(request.slot,bytes);
+            }
+        }
+        require(read(owner)==prior && read(other).isEmpty(),"legacy name pair not isolated");
+        NameConnections::Completion reply;
+        int sends=0;
+        auto send=[&](NameConnections::Choice request,NameConnections::Completion done){
+            require(request.text.contains("Toravel"),"wrong pronunciation");
+            ++sends;reply=std::move(done);
+        };
+        {
+            FetchQueue q(work.path(),send);
+            q.check(replacement);q.start();
+            require(sends==1 && q.active(),"replacement not started");
+            q.pause();
+            reply(wave(67),{});
+            wait([&]{return !q.active();});
+            require(q.state==FetchQueue::Paused && q.pending()==1 && q.phrases(it->id).isEmpty(),
+                    "partial pair marked ready");
+            require(read(owner)==prior && read(other).isEmpty(),"partial replacement displaced the prior name pair");
+        }
+        FetchQueue resumed(work.path(),send);
+        resumed.check(replacement);
+        require(resumed.pending()==1,"restart lost the saved first edit");
+        resumed.start();
+        require(sends==2,"repeated the first edit");
+        const auto pending=reply;
+        pending(wave(103),{});
+        wait([&]{return !resumed.active();});
+        const auto pair=resumed.phrases(it->id);
+        require(pair.size()==2 && read(owner)==pair && pair!=prior && read(other).isEmpty(),
+                "complete name pair was not restored on reopen");
+        pending(wave(120),{});
+        require(read(owner)==pair && sends==2,"late duplicate changed a saved pair");
+        qInfo("PASS line 813 prior pair, pause, character isolation, restart, complete replacement and late reply");
+    }
     static void run(const std::shared_ptr<Library> &pack,auto wait) {
         auto &library=*pack;
         const auto id=QUuid::createUuid().toString(QUuid::Id128);
@@ -668,6 +729,7 @@ last=last.."x";check(false)
             auto allAreas=area(anonymous,FetchPlan::All);
             auto contextual=fish;
             contextual.inpaint=true;
+            checkPair(library.lines,anonymous,contextual,wait);
             const auto edits=FetchPlan::build(library.lines,line,anonymous,contextual,"",anonymous.name,FetchPlan::All,{});
             checkStartingRecovery(FetchPlan::build(library.lines,line,player,contextual,"",player.name,
                                                     FetchPlan::Starting,{}),wait);

@@ -316,10 +316,11 @@ struct Window : QMainWindow {
             } else for(const auto &part:row.order) if(part.key=="n") {
                 // Inpainted takes belong to individual gaps, even for repeated names.
                 const auto b=nameAudio.value(row.file(part.fallback),nameAudio.value(namePhrase(row,part.fallback)));
-                if(b.isEmpty()) return {};
+                if(b.isEmpty()) {clips.clear();break;}
                 clips.insert(part.fallback,b);
             }
-            return clips;
+            // An incomplete audition must not hide a whole installed line.
+            if(!clips.isEmpty()) return clips;
         }
         const auto installed=saved.applied.constFind(row.id);
         if(installed!=saved.applied.cend()) return installed.value();
@@ -2234,7 +2235,21 @@ void exercise(Window &w,const QString &path,const QString &oracle,const QString 
         const auto originalPerson=u.people->currentRow();
         u.lines->setCurrentItem(u.lines->topLevelItem(0));
         check(w.line() && !w.line()->canName(),"initial non-name line");
+        const auto &rows=w.library->lines;
+        const auto repeated=std::find_if(rows.cbegin(),rows.cend(),[](const Line &r){return r.id=="813";});
+        check(repeated!=rows.cend(),"missing two-name preview");
+        personal::Clips installedPair;
+        for(const auto &part:repeated->order) if(part.key=="n")
+            installedPair.insert(part.fallback,("old-"+repeated->file(part.fallback)).toUtf8());
+        check(installedPair.size()==2,"wrong number of preview placements");
+        w.saved.applied.insert(repeated->id,installedPair);
+        w.previewLine=repeated->id;
+        w.nameAudio.insert(repeated->file(installedPair.constBegin().key()),"first new name");
+        check(w.namesFor(*repeated)==installedPair,"partial audition hid installed names");
         u.people->setCurrentRow(originalPerson==0 ? 1 : 0);
+        check(w.namesFor(*repeated).isEmpty() && w.nameAudio.isEmpty() && w.previewLine.isEmpty(),
+              "personal pair followed the next character");
+        qInfo("PASS complete installed pair survives partial audition and clears on character switch");
         const auto expectedName=w.person()->name;
         bool ok=false;
         QTimer::singleShot(0,&w,[&] {

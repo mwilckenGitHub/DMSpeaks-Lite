@@ -312,6 +312,68 @@ FetchQueue::Snapshot FetchQueue::snapshot(const QString &dir,const FetchPlan &ba
     }
     return s;
 }
+namespace {
+// A fetch can share a single request across many rows. Keep each multi-name
+// line's selected keys together so changing a shared phrase elsewhere cannot
+// replace part of the line. Lookup keys include the character and service.
+using Placements=QMap<int,int>;
+QString playbackKey(const FetchPlan &plan,const QString &line,const Placements &row) {
+    if(row.size()==1) return "single/"+plan.requests.at(row.first()).lookup;
+    QJsonArray identity{line};
+    for(auto i=row.cbegin();i!=row.cend();++i)
+        identity<<i.key()<<plan.requests.at(i.value()).lookup;
+    return "line/"+QString::fromLatin1(hash(QJsonDocument(identity).toJson(QJsonDocument::Compact)));
+}
+void saveCompletedLines(const QString &root,const FetchQueue &queue,int index) {
+    const auto &plan=queue.plan;
+    QSettings prefs(root+"/playback.ini",QSettings::IniFormat);
+    for(auto row=plan.placements.cbegin();row!=plan.placements.cend();++row) {
+        if(std::find(row->cbegin(),row->cend(),index)==row->cend() || !queue.completeLine(row.key())) continue;
+        QStringList keys;
+        for(int i:*row) keys.append(plan.requests.at(i).key);
+        prefs.setValue(playbackKey(plan,row.key(),*row),keys);
+    }
+}
+FetchPlan playbackPlan(const FetchPlan &plan,const QSettings &prefs) {
+    static const QRegularExpression key("^[a-f0-9]{64}$");
+    FetchPlan read;
+    read.providerKey=plan.providerKey;
+    QHash<QString,int> indices;
+    for(auto row=plan.placements.cbegin();row!=plan.placements.cend();++row) {
+        QStringList keys;
+        const auto set=prefs.value(playbackKey(plan,row.key(),*row));
+        if(set.isValid()) {
+            keys=set.toStringList();
+            if(keys.size()!=row->size() ||
+               !std::all_of(keys.cbegin(),keys.cend(),[&](const auto &k){return key.match(k).hasMatch();}))
+                continue;
+        } else {
+            // Earlier versions wrote one preference per phrase. A partial
+            // legacy index must never be filled with individual defaults.
+            for(int i:*row) {
+                auto remembered=prefs.value(plan.requests.at(i).lookup).toString();
+                if(key.match(remembered).hasMatch()) keys.append(remembered);
+            }
+            if(keys.size()!=row->size()) {
+                keys.clear();
+                for(int i:*row) keys.append(plan.requests.at(i).key);
+            }
+        }
+        int pos=0;
+        for(auto part=row->cbegin();part!=row->cend();++part) {
+            const auto &k=keys.at(pos++);
+            if(!indices.contains(k)) {
+                indices.insert(k,read.requests.size());
+                auto item=plan.requests.at(part.value());
+                item.key=k;
+                read.requests.append(item);
+            }
+            read.placements[row.key()][part.key()]=indices.value(k);
+        }
+    }
+    return read;
+}
+}
 // Offline scan. Do not use scan()/start(), contact a provider, or change a reservation.
 FetchQueue::Saved FetchQueue::playback(const QString &root,const QList<Line> &lines,
                                       const Character &player,const QList<VoiceRoute> &routes) {
@@ -319,7 +381,6 @@ FetchQueue::Saved FetchQueue::playback(const QString &root,const QList<Line> &li
     if(lines.isEmpty() || routes.isEmpty() || QDir(root).entryList({"*.take"},QDir::Files).isEmpty()) return out;
     QSettings speakers(root+"/speakers.ini",QSettings::IniFormat);
     QSettings preferred(root+"/playback.ini",QSettings::IniFormat);
-    static const QRegularExpression key("^[a-f0-9]{64}$");
     // Whole-line inpainted takes win. A saved manual phrase can still be
     // played on reopening Lite, but never satisfies a new inpainting request.
     auto sources=routes;
@@ -332,11 +393,8 @@ FetchQueue::Saved FetchQueue::playback(const QString &root,const QList<Line> &li
         speakers.beginGroup(route.identity);
         for(const auto &actor:speakers.childKeys()) bindings.insert(actor,speakers.value(actor).toString());
         speakers.endGroup();
-        auto plan=FetchPlan::build(lines,lines.first(),player,route,{},player.name,FetchPlan::Playback,bindings);
-        for(auto &r:plan.requests) {
-            const auto remembered=preferred.value(r.lookup).toString();
-            if(key.match(remembered).hasMatch()) r.key=remembered;
-        }
+        const auto plan=playbackPlan(FetchPlan::build(lines,lines.first(),player,route,{},
+                                                     player.name,FetchPlan::Playback,bindings),preferred);
         const auto saved=snapshot(root,plan);
         for(auto it=plan.placements.cbegin();it!=plan.placements.cend();++it) {
             if(out.contains(it.key())) continue;
@@ -529,8 +587,7 @@ void FetchQueue::receive(quint64 ticket,int index,QByteArray wav,NameConnections
         }
         ready[index]=bytes;current=-1;
         const auto &item=plan.requests.at(index);
-        if(!item.lookup.isEmpty())
-            QSettings(root+"/playback.ini",QSettings::IniFormat).setValue(item.lookup,item.key);
+        if(!item.lookup.isEmpty()) saveCompletedLines(root,*this,index);
         if(backoff && !plan.providerKey.isEmpty() && QFile::remove(gate(root,plan))) backoff=0;
         if(service.isValid()) {
             const int sample=qBound(1,int(service.elapsed()),600000);
