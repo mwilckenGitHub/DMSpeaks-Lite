@@ -28,6 +28,7 @@ def pinned(data, digest):
 
 
 # Use the same Lua checks when reopening a verified, older infill ZIP.
+PAIRED_CATALOG = '1c9e5b1450b29bed23dd4d359b51f4998470c8f8da593b08505ddb175072f5c0'
 CLASS_CATALOG = '5939f8f4d59d869e6813f4304cc19c444eb8609d6db16034ac8e3d2e8e052c34'
 PREVIOUS_CATALOG = '3f15ce43f9fd7dc8368755b42064edcf37e746314802ffb51527b891ccf36991'
 
@@ -40,13 +41,13 @@ def comparison(pack):
             payload = package.read(f'{addon}/{stem}.lua')
             if stem == 'Catalog':
                 actual = hashlib.sha256(payload).hexdigest()
-                if actual in (PREVIOUS_CATALOG,CLASS_CATALOG):
+                if actual in (PREVIOUS_CATALOG,CLASS_CATALOG,PAIRED_CATALOG):
                     digest = actual
             blobs[stem.lower()] = pinned(payload, digest)
     personal = pinned((ROOT.parent/'companion/Personal.lua').read_bytes(),
                       '15708477945ad2e29d4b2b30119f74f1654c3525a30a80ff3cb7444e033b047f')
     recovered = json.loads(pinned((ROOT/'infills/name-recovery/names.json').read_bytes(),
-                           '892e64a924fba11b1c9a0fc559ddde7453dd7e41cecfda5915a92fa14bd32851'))['lines']
+                           'd20c82527e158af4ce911292110092b539ad07c392dc9db544bb7ab8da2ab7fc'))['lines']
     fields = ''.join(f'["{key}"]={row["clips"][0]["number"]},' for key,row in sorted(recovered.items()))
     blobs['overlay'] = personal.replace(b'--[[fixed-clips]]',fields.encode())
     source = ('local fixed={'+fields+'}\n').encode() + (ROOT/'test_mixed.lua').read_bytes()
@@ -60,7 +61,8 @@ def comparison(pack):
         else:
             key,profession,race,sex,named,files,caption = parts
             mixed.setdefault(key,[]).append([profession,race,sex,named=='1',files,caption])
-    if (len(rows),sum(map(len,rows.values())),len(mixed),sum(map(len,mixed.values()))) != (4021,8097 if actual==CLASS_CATALOG else 8087,1434,5959):
+    choices, cases = {PAIRED_CATALOG:(8107,5986),CLASS_CATALOG:(8097,5959)}.get(actual,(8087,5959))
+    if (len(rows),sum(map(len,rows.values())),len(mixed),sum(map(len,mixed.values()))) != (4021,choices,1434,cases):
         raise ValueError('Incomplete reference coverage')
     return dict(rows=rows,mixed=mixed)
 

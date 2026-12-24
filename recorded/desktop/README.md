@@ -27,6 +27,8 @@ Build again after changing those settings and run `ctest --test-dir build --outp
 
 ## Compare the companion with the in-game queue
 
+Use the same recording pack in Lite and the game folder when working with names. If a line differs between packs, Lite keeps the installed name safe and asks you to open the matching pack before applying or restoring the name. To test this with two packs, set `LITE_TEST_OTHER_PACK` to the path of the other ZIP before running the library test.
+
 The library test also switches characters during playback. On a line with both a race and a class, choosing an original race clip shows that clip’s wording. **Skip** advances to the next matching infill in dialogue order. **Whole line** returns to the current character and any available personal recording.
 
 For a more extensive offline comparison, use the matching recorded ZIP, Python 3 and the Lua 5.4 shared library on Linux. From this directory, with your Qt kit on the library path, run
@@ -35,7 +37,7 @@ For a more extensive offline comparison, use the matching recorded ZIP, Python 3
 python3 Windows/Lite/Development/lite-spark/test_mixed.py /path/to/recorded-pack.zip build/companion/dmspeaks_lite
 ```
 
-The test verifies the Lua inputs, runs the add-on with a simulated clock and compares 8,097 individual choices and 5,959 combined cases against the companion. It checks captions, repeated names, race and class combinations, gender restrictions, missing traits and realm isolation. Synthetic clip identifiers stand in for a player’s personal recordings. No speech service or game client is required. This checks selection and timing. Listen to the assembled line to judge pronunciation and pacing.
+The test verifies the Lua inputs, runs the add-on with a simulated clock and compares 8,107 individual choices and 5,986 combined cases against the companion. It checks captions, repeated names, race and class combinations, both gender readings, missing traits and realm isolation. Synthetic clip identifiers stand in for a player’s personal recordings. No speech service or game client is required. This checks selection and timing. Listen to the assembled line to judge pronunciation and pacing.
 
 ## Files and services
 

@@ -9,7 +9,7 @@ $game=Join-Path $test 'World of Warcraft\_forever_'
 $ui=Join-Path $game Interface
 $addon=Join-Path $ui 'AddOns\DMSpeaksLiteQuest'
 $zip=Join-Path $homeApp 'app\DMSpeaks-WoW.zip'
-$pin='7bbaa528607654f8b244ec87fcdc750431997b1f4c4a6a0423f5f156e983f7f6'
+$pin='4d24e70734b7ed2a2bd6ae51c53fd1219e1ee6164130152492745e8ef3459cd9'
 function Require([bool]$ok,[string]$name) {
     if(!$ok){ throw "Failed $name" }
     Write-Output "PASS $name"
@@ -34,7 +34,7 @@ function Assert-Install {
     Require (Test-Path -LiteralPath "$addon\Waveform.tga") "minimap artwork"
     Require ((Get-FileHash -LiteralPath $zip).Hash -eq $pin) 'embedded ZIP'
     Require ((Test-Path -LiteralPath "$addon\DMSpeaksLiteQuest.toc") -and (Test-Path -LiteralPath "$addon\Catalog.lua")) 'TOC and catalog'
-    Require (@(Get-ChildItem -LiteralPath "$addon\Recordings" -File -Filter *.ogg).Count -eq 8997) '8997 Ogg files'
+    Require (@(Get-ChildItem -LiteralPath "$addon\Recordings" -File -Filter *.ogg).Count -eq 9026) '9026 Ogg files'
     Require (@(Get-ChildItem -LiteralPath $addon -Recurse -File -Filter *.wav).Count -eq 0) 'no WAV masters'
     $link=(New-Object -ComObject WScript.Shell).CreateShortcut("$test\Menu.lnk")
     Require (($link.TargetPath -eq "$homeApp\app\bin\dmspeaks_lite.exe") -and ($link.Arguments -eq ('--pack "' + $zip + '" --game "' + $game + '"'))) 'shortcut opens the installed ZIP and roster'

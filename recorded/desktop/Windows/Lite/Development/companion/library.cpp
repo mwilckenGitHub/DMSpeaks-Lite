@@ -78,6 +78,27 @@ QList<int> Line::sequence(const Traits &who) const {
     return result;
 }
 
+// The caller has authenticated the installed and preview catalogs. Only the
+// append-only class revision shares the previous edition's audio numbering.
+bool Line::matchesInstalledSequence(const QByteArray &catalog,const QByteArray &pin,const Traits &who) const {
+    if(catalogPin.isEmpty()) return false;
+    if(catalogPin==pin) return true;
+    auto related=[](const QByteArray &p) {
+        return p==racepack::joinCatalog || p==racepack::classCatalog || p==racepack::pairedCatalog;
+    };
+    if(!related(catalogPin) || !related(pin)) return false;
+    // A full named recording and its shorter replacement can share a file
+    // number. Never apply a full-line overlay over a gender-specific ending.
+    if(!hasSlot("c") && !hasSlot("g") && fixedGender.isEmpty()) return true;
+    const auto start=catalog.indexOf("\nLite.lines[\""+id.toLatin1()+"\"]=");
+    if(start<0) return false;
+    const auto end=catalog.indexOf('\n',start+1);
+    const auto entry=catalog.mid(start+1,end<0 ? -1 : end-start-1);
+    const auto installed=parse(QString::fromUtf8(entry).trimmed(),false);
+    const auto selected=sequence(who);
+    return !selected.isEmpty() && installed.sequence(who)==selected;
+}
+
 bool Line::hasSlot(const QString &key) const {
     for (const auto &s:order) if (s.key==key) return true;
     return false;
@@ -136,7 +157,8 @@ QString Line::rendered(const Traits &who,const QString &name,int originalClip) c
 Library::Library(const QString &path):file(path) {
     require(file.open(QIODevice::ReadOnly));
     const bool legacy=file.size()==864733958;
-    const bool classes=file.size()==racepack::classBytes;
+    const bool paired=file.size()==racepack::pairedBytes;
+    const bool classes=paired || file.size()==racepack::classBytes;
     const bool joins=classes || file.size()==racepack::joinBytes;
     const bool infill=joins || file.size()==racepack::infillBytes;
     const bool race=file.size()==racepack::bytes;
@@ -144,9 +166,9 @@ Library::Library(const QString &path):file(path) {
     const bool controls=file.size()==864877258;
     const bool retakes=traits || controls || file.size()==864837463;
     require((legacy || retakes || file.size()==864734309) &&
-            file.seek(classes ? racepack::classOffset : joins ? racepack::joinOffset : infill ? racepack::infillOffset : race ? racepack::offset : traits ? 878426503 : controls ? 863855685 : retakes ? 863817318 : legacy ? 863713461 : 863713812));
+            file.seek(paired ? racepack::pairedOffset : classes ? racepack::classOffset : joins ? racepack::joinOffset : infill ? racepack::infillOffset : race ? racepack::offset : traits ? 878426503 : controls ? 863855685 : retakes ? 863817318 : legacy ? 863713461 : 863713812));
     const auto dir=file.readAll();
-    require(sha(dir)==(classes ? racepack::classDirectory : joins ? racepack::joinDirectory : infill ? racepack::infillDirectory : race ? racepack::directory : traits ? "663b4abfc6c34c0782c66a545b65a81ff39728ad8419a2a01701c8f79f7fb881" : controls ? "de7e0ead628bf3f49c63e3857b23881d6648f23f7c7fd61214412324244e9357" : retakes ? "77017cd0406fe0e1abad586b3b832401f7790e05d23aefa0f7d17e9498decde8" : legacy ? "4995db622c6dc29a32a0a10d0bb57a90846c6cf6268674a946da2dcbd677c098"
+    require(sha(dir)==(paired ? racepack::pairedDirectory : classes ? racepack::classDirectory : joins ? racepack::joinDirectory : infill ? racepack::infillDirectory : race ? racepack::directory : traits ? "663b4abfc6c34c0782c66a545b65a81ff39728ad8419a2a01701c8f79f7fb881" : controls ? "de7e0ead628bf3f49c63e3857b23881d6648f23f7c7fd61214412324244e9357" : retakes ? "77017cd0406fe0e1abad586b3b832401f7790e05d23aefa0f7d17e9498decde8" : legacy ? "4995db622c6dc29a32a0a10d0bb57a90846c6cf6268674a946da2dcbd677c098"
                 : "e3ac665f89313f3077868943a50ef1dd8998b8312c6d7508696e6f7f70a6e2cb"));
     for (int i=0; i+46<=dir.size() && u32(dir,i)==0x02014b50; ) {
         int len=u16(dir,i+28);
@@ -155,7 +177,8 @@ Library::Library(const QString &path):file(path) {
         i+=46+len+u16(dir,i+30)+u16(dir,i+32);
     }
     const auto catalog=read("Catalog.lua");
-    require(sha(catalog)==(classes ? racepack::classCatalog : joins ? racepack::joinCatalog : infill ? racepack::infillCatalog : race ? racepack::catalog : traits ? racepack::original : retakes ? "847014d68ce724932b097fabd78b099873928ac65aa8498f2b5aed26da65c502" : legacy ? "0242ccee3947194fa2d2041c15807468abf43797745e408ebce9a878f949a1a8"
+    const auto catalogPin=sha(catalog);
+    require(catalogPin==(paired ? racepack::pairedCatalog : classes ? racepack::classCatalog : joins ? racepack::joinCatalog : infill ? racepack::infillCatalog : race ? racepack::catalog : traits ? racepack::original : retakes ? "847014d68ce724932b097fabd78b099873928ac65aa8498f2b5aed26da65c502" : legacy ? "0242ccee3947194fa2d2041c15807468abf43797745e408ebce9a878f949a1a8"
                 : "554026416c35f3e105f8a73c42b15cbe97701d22b98d64e77770564faee6dd0a"));
     retakeCatalog=retakes;
     const auto revision=QString::fromLatin1(sha(dir));
@@ -164,12 +187,13 @@ Library::Library(const QString &path):file(path) {
     for(int i=2;i<rows.size();++i) {
         auto line=parse(rows.at(i),legacy);
         line.packRevision=revision;
+        line.catalogPin=catalogPin;
         for (int j=1;j<=line.durations.size();++j)
             require(members.contains("DMSpeaksLiteQuest/Recordings/"+line.file(j).toUtf8()));
         count+=line.durations.size();
         lines.append(std::move(line));
     }
-    require(lines.size()==4021 && count==(classes ? racepack::classClips : infill ? racepack::infillClips : traits ? 8998 : 8702));
+    require(lines.size()==4021 && count==(paired ? racepack::pairedClips : classes ? racepack::classClips : infill ? racepack::infillClips : traits ? 8998 : 8702));
     recordingCount=count;
 }
 

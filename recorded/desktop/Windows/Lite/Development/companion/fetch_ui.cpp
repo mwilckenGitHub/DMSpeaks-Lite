@@ -412,7 +412,7 @@ void fetchNames(QWidget *parent,NameConnections &connections,const Selection &s,
             !tracked() || ticket!=revision || (!reset && (!reviewed || takes!=prepared))) return;
         try {
             personal::update(s.client+"/Interface/AddOns/DMSpeaksLiteQuest",
-                {s.player.region,s.player.name,s.player.realm},s.line,reset?personal::Clips{}:takes);
+                {s.player.region,s.player.name,s.player.realm,s.player.traits},s.line,reset?personal::Clips{}:takes);
             if(reset) {invalidate();use({});refresh();}
             status->setText(reset?"Adventurer restored. Restart WoW.":"Saved. Restart WoW and enable Use my name in /dmlite.");
         } catch(const std::exception &e) {status->setText(e.what());}

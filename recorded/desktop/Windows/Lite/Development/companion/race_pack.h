@@ -2,6 +2,14 @@
 #include <QByteArray>
 
 namespace lite::racepack {
+// The paired edition splits eight once-restricted lines. The name
+// placements in two of those lines now belong to a shorter first clip.
+inline constexpr qint64 pairedBytes = 883637514;
+inline constexpr qint64 pairedOffset = 882866417;
+inline constexpr auto pairedDirectory = "69ea2be9191ff38f4dd1e273ef75fe021865fca106ce7c6b0082b997976c302b";
+inline constexpr auto pairedCatalog = "1c9e5b1450b29bed23dd4d359b51f4998470c8f8da593b08505ddb175072f5c0";
+inline constexpr int pairedClips = 9026;
+
 // The infill preview merges redundant fixed fragments into complete phrases.
 // The class edition only appends choices. Existing clip IDs and audio are identical.
 inline constexpr qint64 classBytes = 883223108;
@@ -26,6 +34,6 @@ inline constexpr auto directory = "535ed69140c2c08bcaf029a105b088ba84f5b65613bde
 inline constexpr auto catalog = "5c11ff7850314adf6765c9ef9a1f6a29de44b042bdf44b554d949045b2f4e405";
 inline constexpr auto original = "1c672f41cad1d714cebe254987fea513afb8bce1fb7abaa4e347277eb7de8645";
 inline bool hasTraits(const QByteArray &pin) {
-    return pin == original || pin == catalog || pin == infillCatalog || pin == joinCatalog || pin == classCatalog;
+    return pin == original || pin == catalog || pin == infillCatalog || pin == joinCatalog || pin == classCatalog || pin == pairedCatalog;
 }
 }

@@ -158,7 +158,9 @@ FetchPlan FetchPlan::build(const QList<Line> &library,const Line &selected,const
             // The class pack only appends files. Preserve existing personal audio
             // for identical playback sequences. New class clip IDs below separate
             // a newly available reading from its old Traveler context.
-            const auto audioRevision=line.packRevision==racepack::classDirectory
+            const bool appendOnly=line.packRevision==racepack::classDirectory ||
+                (line.packRevision==racepack::pairedDirectory && !line.hasSlot("g"));
+            const auto audioRevision=appendOnly
                 ? QString::fromLatin1(racepack::joinDirectory) : line.packRevision;
             context << "fim-v1" << "slot-v1" << audioRevision << line.id;
             for(const int clip:line.sequence(player.traits)) context<<clip;

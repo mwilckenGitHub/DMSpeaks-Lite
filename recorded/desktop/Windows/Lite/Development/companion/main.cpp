@@ -370,7 +370,7 @@ struct Window : QMainWindow {
             });
             watch->setFuture(QtConcurrent::run([cache,folder,routes,rows,p]{
                 SavedNames result;
-                result.applied=personal::installed(folder,{p.region,p.name,p.realm},rows);
+                result.applied=personal::installed(folder,{p.region,p.name,p.realm,p.traits},rows);
                 result.generated=FetchQueue::playback(cache,rows,p,routes);
                 return result;
             }));
@@ -2116,7 +2116,8 @@ void exercise(Window &w,const QString &path,const QString &oracle,const QString 
         u.stop->click();
         u.kind->setCurrentIndex(0);u.search->clear();
         qInfo("PASS whole-line and mixed name/class filters use identical recording slots");
-        if(catalog.first().packRevision==racepack::infillDirectory ||
+        if(catalog.first().packRevision==racepack::pairedDirectory ||
+           catalog.first().packRevision==racepack::infillDirectory ||
            catalog.first().packRevision==racepack::joinDirectory ||
            catalog.first().packRevision==racepack::classDirectory) {
             u.search->setText("1337");
@@ -2144,7 +2145,8 @@ void exercise(Window &w,const QString &path,const QString &oracle,const QString 
             u.search->clear();
             qInfo("PASS isolated race and class captions, forward skip, whole-line profile restoration");
         }
-        if(catalog.first().packRevision==racepack::classDirectory) {
+        if(catalog.first().packRevision==racepack::classDirectory ||
+           catalog.first().packRevision==racepack::pairedDirectory) {
             const QStringList jobs{"druid","hunter","mage","paladin","priest","rogue","shaman","warlock","warrior"};
             int slotsChecked=0;
             for(const auto &row:catalog) {
@@ -2360,7 +2362,10 @@ void exercise(Window &w,const QString &path,const QString &oracle,const QString 
     u.search->clear();
     u.people->setCurrentRow(0);
     check(w.line() && w.line()->id=="3134" && u.script->toPlainText().contains("Adventurer"),"name fallback");
-    check(restricted>0 && paired>0,"missing gender test coverage");
+    if(catalog.first().packRevision==racepack::pairedDirectory)
+        check(restricted==0 && paired==30,"incomplete paired gender coverage");
+    else
+        check(restricted>0 && paired>0,"missing gender test coverage");
     qInfo("PASS %d restricted, %d paired gender lines, direct clips, profile changes and fixed names",restricted,paired);
     {
         // Pick a full, fixed Adventurer recording from the catalog without using a fixture name.

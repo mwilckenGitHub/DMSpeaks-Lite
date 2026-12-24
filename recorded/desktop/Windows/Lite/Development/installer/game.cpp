@@ -17,7 +17,7 @@
 namespace lite {
 namespace {
 const QString addon = QStringLiteral("DMSpeaksLiteQuest");
-const QByteArray packDigest = "7bbaa528607654f8b244ec87fcdc750431997b1f4c4a6a0423f5f156e983f7f6";
+const QByteArray packDigest = "4d24e70734b7ed2a2bd6ae51c53fd1219e1ee6164130152492745e8ef3459cd9";
 void check(bool ok, const char *why) { if (!ok) throw std::runtime_error(why); }
 
 bool link(const QString &path) {
@@ -127,7 +127,7 @@ struct PackInstaller {
               QFileInfo(base+"/Wow-64.exe").isFile(), "Select the folder containing Wow.exe or WowClassic.exe.");
         if(playing(base)) return 8;
         Library pack(source);
-        check(digest(pack.file)==packDigest && pack.members.size()==9022, "This installer requires the matching infill preview pack.");
+        check(digest(pack.file)==packDigest && pack.members.size()==9051, "This installer requires the matching infill preview pack.");
         if(command=="install") check(QDir().mkpath(dest), "Cannot write to Interface/AddOns.");
         QLockFile lock(ui+"/.DMSpeaksLiteQuest.lock");
         check(lock.tryLock(), "Another setup is active or the folder is read only.");

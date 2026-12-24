@@ -20,6 +20,8 @@ struct Line {
     QString fixedGender;
     std::shared_ptr<const recovery::Plan> recovered;
     QString packRevision;
+    QByteArray catalogPin;
+    bool matchesInstalledSequence(const QByteArray &catalog,const QByteArray &pin,const Traits &who) const;
     bool canName() const { return recovered || hasSlot("n"); }
     bool hasSlot(const QString &key) const;
     QList<int> sequence(const Traits &who) const;

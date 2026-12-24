@@ -1,4 +1,5 @@
 #include "name_recovery.h"
+#include "race_pack.h"
 #include "personal.h"
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -145,6 +146,20 @@ QHash<QString,Plan> load(const QByteArray &data,const Library &lib) {
         const auto c=clips[0].toObject();
         Plan p{id,row.npc,row.quest,row.stage,record["voice"].toString(),c["number"].toInt(),c["frames"].toInt(),
                c["sha256"].toString().toLatin1(),{}};
+        // With independent gender endings the name stays at the same
+        // sample span on the shorter shared opening. Keep legacy plans intact.
+        if(row.catalogPin==racepack::pairedCatalog) {
+            if(id=="5213") {
+                require(p.clip==1 && p.digest=="95807a90b09a6e48e045fab410cad8c76cac289d13bbb351ffc0d1d1d7c7b0ef", "Unexpected source for 5213.");
+                p.frames=1879678;
+                p.digest="260b9df4ac1b7e751161dfc18c0fa6073f74bf3438827a3f31acfa72549da6a2";
+            }
+            if(id=="5333") {
+                require(p.clip==1 && p.digest=="ef4a9bc9e419ee0e66ae778a0721148143cd7f516c5747ee6f6b2a29d5dc3cf4", "Unexpected source for 5333.");
+                p.frames=1737641;
+                p.digest="955cba23d45293c9fcf443d897ab8ea325e729f5f2e1ed0760b6413a2ae6c3a3";
+            }
+        }
         require(p.npc==record["npc"] && p.quest==record["quest"] && p.stage==record["stage"] &&
                 !p.voice.isEmpty() && p.clip>0 && p.clip<=row.durations.size(),"Unexpected dialogue identity.");
         int used=0;

@@ -10,6 +10,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include "personal.h"
+#include "race_pack.h"
 #include "name_recovery.h"
 #include "name_edit.h"
 #include <QJsonDocument>
@@ -716,12 +717,113 @@ last=last.."x";check(false)
                 "switching back to an earlier pronunciation sent another request or lost a name");
         qInfo("PASS selecting both saved pronunciations, no resend, stale profile ignored");
     }
+    // Exercise two authenticated packs against the same sandbox game folder.
+    static void checkPackSwitch(Library &game,const Character &player) {
+        const auto other=qEnvironmentVariable("LITE_TEST_OTHER_PACK");
+        if(other.isEmpty()) return;
+        Library preview(other);
+        recovery::attach(preview);
+        QTemporaryDir tmp;
+        const auto folder=tmp.path()+"/Interface/AddOns/DMSpeaksLiteQuest";
+        require(tmp.isValid() && QDir().mkpath(folder+"/Recordings"),"mock game");
+        write(folder+"/Catalog.lua",game.read("Catalog.lua"));
+        write(folder+"/Recorded.lua",game.read("Recorded.lua"));
+        personal::Identity who{player.region,player.name,player.realm,player.traits};
+        const auto sample=personal::encode(wave());
+        auto find=[](const Library &pack,const QString &id) -> const Line & {
+            for(const auto &r:pack.lines) if(r.id==id) return r;
+            throw std::runtime_error("Missing name/class fixture");
+        };
+        const auto activePin=game.lines.first().catalogPin;
+        const auto previewPin=preview.lines.first().catalogPin;
+        const bool pairedChange=(activePin==racepack::pairedCatalog)!=(previewPin==racepack::pairedCatalog);
+        const bool classChange=(activePin==racepack::joinCatalog)!=(previewPin==racepack::joinCatalog);
+        if(pairedChange) {
+            for(const auto id:{"4025","5213","5333"}) {
+                const auto &active=find(game,id);
+                const auto &alt=find(preview,id);
+                require(active.recovered && alt.recovered,"lost fixed name");
+                const auto &p=*active.recovered;
+                const auto &q=*alt.recovered;
+                require(p.parts.size()==1 && q.parts.size()==1 && p.clip==q.clip &&
+                        p.parts[0].begin==q.parts[0].begin && p.parts[0].end==q.parts[0].end,
+                        "name span changed");
+                const auto pcm=p.decode(game,active);
+                require(pcm.size()==p.frames*2 && q.decode(preview,alt).size()==q.frames*2,"short fixed recording");
+                const personal::Clips clips{{p.clip,game.ogg(active,p.clip)}};
+                write(folder+"/Recordings/"+active.file(p.clip),clips.value(p.clip));
+                personal::update(folder,who,active,clips);
+                require(personal::installed(folder,who,{active}).value(id)==clips &&
+                        personal::installed(folder,who,{alt}).isEmpty(),"incompatible name used across gender packs");
+                for(const auto &attempt:{clips,personal::Clips{}}) {
+                    bool refused=false;
+                    try { personal::update(folder,who,alt,attempt); } catch(const std::exception &) { refused=true; }
+                    require(refused && personal::installed(folder,who,{active}).value(id)==clips,
+                            "wrong gender pack changed a name");
+                }
+                personal::update(folder,who,active,{});
+                require(personal::installed(folder,who,{active}).isEmpty(),"fixed name restore failed");
+            }
+            qInfo("PASS gender edits kept all three name spans and blocked mismatched overlays and restores");
+        }
+        int differences=0;
+        for(auto id:{"132","213","3134"}) {
+            const auto &active=find(game,id);
+            const auto &alternate=find(preview,id);
+            personal::Clips clips;
+            for(const auto &s:active.order) if(s.key=="n") clips.insert(s.fallback,sample);
+            require(!clips.isEmpty(),"no name placement in class fixture");
+            personal::update(folder,who,active,clips);
+            for(auto role:{"druid","hunter","mage","paladin","priest","rogue","shaman","warlock","warrior"}) {
+                who.traits["c"]=role;
+                const bool same=active.sequence(who.traits)==alternate.sequence(who.traits);
+                const auto read=personal::installed(folder,who,{alternate});
+                require(same ? read.value(id)==clips : read.isEmpty(),"saved name crossed a different class sequence");
+                if(!same) ++differences;
+            }
+            if(classChange && QString(id)=="3134") {
+                who.traits["c"]="warrior";
+                bool refused=false;
+                try {personal::update(folder,who,alternate,clips);} catch(const std::exception &){refused=true;}
+                require(refused && personal::installed(folder,who,{active}).value(id)==clips,
+                        "different class context allowed a write or lost the original");
+                bool restoreRefused=false;
+                try {personal::update(folder,who,alternate,{});} catch(const std::exception &){restoreRefused=true;}
+                require(restoreRefused && personal::installed(folder,who,{active}).value(id)==clips,
+                        "different class context allowed a restore or lost the original");
+                who.traits["c"]="mage";
+                personal::update(folder,who,alternate,clips);
+                require(personal::installed(folder,who,{active}).value(id)==clips,"unchanged Mage context lost");
+            }
+        }
+        // Both name positions share audio with another line. A matching restore
+        // must clear both positions without removing a file still in use.
+        const auto &pair=find(game,"813");
+        const auto &otherPair=find(preview,"813");
+        personal::Clips both;
+        for(const auto &s:pair.order) if(s.key=="n") both.insert(s.fallback,sample);
+        require(both.size()==2,"two-name restore fixture");
+        personal::update(folder,who,pair,both);
+        require(personal::installed(folder,who,{otherPair}).value(pair.id)==both,"paired name preview lost a slot");
+        personal::update(folder,who,otherPair,{});
+        const auto remaining=personal::installed(folder,who,{pair,find(game,"3134")});
+        require(!remaining.contains(pair.id) && !remaining.value("3134").isEmpty(),"restore removed another line");
+        QFile script(folder+"/Recorded.lua");
+        require(script.open(QIODevice::ReadOnly),"cannot verify restored slots");
+        const auto restored=script.readAll();
+        for(int slot:both.keys())
+            require(!restored.contains(" "+pair.file(slot).toLatin1()+" "),"restore left part of the name pair");
+        qInfo("PASS refused mismatched restore, restored matching name pair and kept shared audio");
+        require(differences==(classChange?10:0),"unexpected changed class selections");
+        qInfo("PASS saved names across two packs, %d changed and %d unchanged selections, safe apply",differences,27-differences);
+    }
     static void run(const std::shared_ptr<Library> &pack,auto wait) {
         auto &library=*pack;
         const auto id=QUuid::createUuid().toString(QUuid::Id128);
         Character player;
         player.id=id;player.region="us";player.name=id.left(12);player.realm=id.last(9);
         player.traits={{"g","male"},{"c","warrior"},{"r","orc"}};
+        checkPackSwitch(library,player);
         VoiceRoute route{"Test","inert","isolated","local"};
         auto make=[&](const auto &line,const auto &player,bool npc=false){
             return FetchPlan::make(library.lines,line,player,route,"test-only",player.name,npc);

@@ -25,7 +25,7 @@ VIAddVersionKey "LegalCopyright" "(c) 2026 DMSpeaks contributors"
 !define MUI_UNICON "${ICON}"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "DM Speaks Lite for WoW"
-!define MUI_WELCOMEPAGE_TEXT "Install the desktop companion and the complete recorded add-on.$\r$\n$\r$\n4,021 readings and 8,997 voice clips$\r$\n$\r$\nClose WoW and Lite before continuing. Allow 2.5 GB of free space for a new installation. Setup keeps your characters and saved name recordings.$\r$\n$\r$\nPrivate preview   /   Windows x64"
+!define MUI_WELCOMEPAGE_TEXT "Install the desktop companion and the complete recorded add-on.$\r$\n$\r$\n4,021 readings and 9,026 voice clips$\r$\n$\r$\nClose WoW and Lite before continuing. Allow 2.5 GB of free space for a new installation. Setup keeps your characters and saved name recordings.$\r$\n$\r$\nPrivate preview   /   Windows x64"
 !insertmacro MUI_PAGE_WELCOME
 !define MUI_PAGE_HEADER_TEXT "End-user license agreement"
 !define MUI_LICENSEPAGE_CHECKBOX
@@ -319,7 +319,7 @@ have_pack:
 swap:
     Rename "$Base\new" "$Base\app"
     IfErrors rollback
-    DetailPrint "Verifying and installing 8,997 recordings..."
+    DetailPrint "Verifying and installing 9,026 recordings..."
     !insertmacro Perform "install"
     StrCmp $Result 0 register
     Rename "$Base\app" "$Base\new"

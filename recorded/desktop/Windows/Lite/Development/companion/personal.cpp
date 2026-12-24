@@ -184,7 +184,8 @@ QHash<QString,Clips> installed(const QString &folder,const Identity &player,cons
         if(linked(folder) || linked(media) || QFileInfo(folder+"/Recorded.lua").size()>4*1024*1024) return {};
         const auto script=read(folder+"/Recorded.lua");
         if(!script.contains(header)) return {};
-        const auto pin=sha(read(folder+"/Catalog.lua"));
+        const auto catalog=read(folder+"/Catalog.lua");
+        const auto pin=sha(catalog);
         const bool modern=pin==currentCatalog || racepack::hasTraits(pin);
         if(!modern && pin!="554026416c35f3e105f8a73c42b15cbe97701d22b98d64e77770564faee6dd0a") return {};
         const auto entries=parse(verifiedBase(script,pin),script,playerScript(modern));
@@ -205,7 +206,8 @@ QHash<QString,Clips> installed(const QString &folder,const Identity &player,cons
                     clips.insert(i,bytes);
                 } catch(...) {break;}
             }
-            if(!clips.isEmpty() && clips.size()==slotsNeeded.size()) out.insert(row.id,clips);
+            if(!clips.isEmpty() && clips.size()==slotsNeeded.size() &&
+               row.matchesInstalledSequence(catalog,pin,player.traits)) out.insert(row.id,clips);
         }
     } catch(...) {return {};}
     return out;
@@ -222,11 +224,14 @@ Result update(const QString &folder,const Identity &player,const Line &line,cons
     lock.setStaleLockTime(0);
     require(lock.tryLock(),"Another copy of Lite is updating this game.");
     const auto catalog=read(folder+"/Catalog.lua");
-    // The two editions share name slots, file numbers and playback code.
     const auto catalogHash=sha(catalog);
     require(catalogHash=="554026416c35f3e105f8a73c42b15cbe97701d22b98d64e77770564faee6dd0a" ||
             (catalogHash==currentCatalog || racepack::hasTraits(catalogHash)),
             "This name needs the matching recorded edition.");
+    // Restoring a name removes its placements, so the same sequence check
+    // must run before either kind of change to the installed game.
+    require(line.matchesInstalledSequence(catalog,catalogHash,player.traits),
+            "The installed dialogue differs from this preview. Open the matching recording pack before changing names.");
     const auto document=read(script);
     const auto base=verifiedBase(document,catalogHash);
     const auto overlay=playerScript((catalogHash==currentCatalog || racepack::hasTraits(catalogHash)));

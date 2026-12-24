@@ -2,7 +2,7 @@
 #include "library.h"
 
 namespace lite::personal {
-struct Identity { QString region, name, realm; };
+struct Identity { QString region, name, realm; Traits traits{}; };
 using Clips=QHash<int,QByteArray>; // one-based recording number -> mono 48 kHz Ogg bytes
 QByteArray encode(const QByteArray &wav);
 qint64 frames(const QByteArray &ogg);

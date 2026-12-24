@@ -12,7 +12,7 @@ This repository contains the player, Windows companion, speech helpers and insta
 
 ## What you can hear
 
-The current preview contains 4,021 dialogue records, including three world events. Its 8,997 recordings cover quest offers, progress, turn-ins, greetings and conversations. Depending on the line, you can hear your character’s class, race, gender or saved name. The add-on plays the clips in order. All 278 class slots have recordings for each of the nine classes. If your class is unknown, you’ll hear “Traveler”. If a personal name is missing, you’ll hear “Adventurer”.
+The current preview contains 4,021 dialogue records, including three world events. Its 9,026 recordings cover quest offers, progress, turn-ins, greetings and conversations. Depending on the line, you can hear your character’s class, race, gender or saved name. The add-on plays the clips in order. All 279 class slots cover the nine classes. All 30 lines with gender choices have both readings. If your class is unknown, you’ll hear “Traveler”. If a personal name is missing, you’ll hear “Adventurer”.
 
 The add-on plays saved recordings on its own. **The Windows companion is required to fetch, preview and apply new names.** The current catalog has 1,132 lines with 1,181 places for names. Your character and the scope you choose determine which ones Lite offers.
 
@@ -45,6 +45,7 @@ Choose **Read quest** or **Read dialogue** to hear the current page. Use **Stop*
 | `/dmlite settings` | Change playback and name preferences |
 | `/dmlite map` | Restore the minimap button |
 | `/dmlite line 3134` | Try a line with both a name and a class |
+| `/dmlite line 13353` | Hear a class and a gender choice in the same line |
 
 ## Help improve the dialogue
 
