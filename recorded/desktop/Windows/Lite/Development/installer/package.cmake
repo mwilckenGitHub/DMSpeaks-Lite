@@ -6,7 +6,7 @@ foreach(arg IN ITEMS stage pack compiler icon agreement license ffmpeg_license l
     endif()
 endforeach()
 file(SHA256 "${pack}" zip_hash)
-if(NOT zip_hash STREQUAL "210df96c3724e6258af67834cf1d1d5f7f1b4f67c6e524c3f620e373ac05abba")
+if(NOT zip_hash STREQUAL "7bbaa528607654f8b244ec87fcdc750431997b1f4c4a6a0423f5f156e983f7f6")
     message(FATAL_ERROR "Select the verified infill preview recording ZIP.")
 endif()
 foreach(app IN ITEMS dmspeaks_lite dmspeaks_voices dmspeaks_speech dmspeaks_game ffmpeg ffprobe)

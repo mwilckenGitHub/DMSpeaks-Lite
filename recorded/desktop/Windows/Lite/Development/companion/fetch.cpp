@@ -1,5 +1,6 @@
 #include "fetch.h"
 #include "personal.h"
+#include "race_pack.h"
 #include "name_recovery.h"
 #include <QCryptographicHash>
 #include <QDir>
@@ -154,7 +155,12 @@ FetchPlan FetchPlan::build(const QList<Line> &library,const Line &selected,const
         const bool edit=route.nativeFish() && route.inpaint && (line.recovered || line.order.size()>1);
         QJsonArray context;
         if(edit) {
-            context << "fim-v1" << "slot-v1" << line.packRevision << line.id;
+            // The class pack only appends files. Preserve existing personal audio
+            // for identical playback sequences. New class clip IDs below separate
+            // a newly available reading from its old Traveler context.
+            const auto audioRevision=line.packRevision==racepack::classDirectory
+                ? QString::fromLatin1(racepack::joinDirectory) : line.packRevision;
+            context << "fim-v1" << "slot-v1" << audioRevision << line.id;
             for(const int clip:line.sequence(player.traits)) context<<clip;
             if(line.recovered) context<<QString::fromLatin1(line.recovered->digest);
         }

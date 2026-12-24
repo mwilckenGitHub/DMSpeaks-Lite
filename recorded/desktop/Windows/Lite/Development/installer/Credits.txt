@@ -1,7 +1,7 @@
 DM Speaks Lite for WoW
 Recorded edition - Private Windows preview
 
-Includes the desktop companion, the DMSpeaksLiteQuest add-on and 8,987 Ogg Vorbis recordings. No additional voice pack is required. Keep this evaluation build private.
+Includes the desktop companion, the DMSpeaksLiteQuest add-on and 8,997 Ogg Vorbis recordings. No additional voice pack is required. Keep this evaluation build private.
 
 Close the game and Lite before installation, repair or removal. Select the WoW client folder containing Wow.exe. After installation, enable DMSpeaks Lite in AddOns and type /dmlite in the game. Lite reads the saved names on this computer. Type /reload in WoW or log out to sync details. Use Refresh in Lite to scan again. Adventurer works offline. Fetch names is optional and may incur service charges. Personal audio stays on the desktop unless you apply the line to WoW.
 

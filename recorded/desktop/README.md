@@ -35,7 +35,7 @@ For a more extensive offline comparison, use the matching recorded ZIP, Python 3
 python3 Windows/Lite/Development/lite-spark/test_mixed.py /path/to/recorded-pack.zip build/companion/dmspeaks_lite
 ```
 
-The test verifies the Lua inputs, runs the add-on with a simulated clock and compares 8,087 individual choices and 5,959 combined cases against the companion. It checks captions, repeated names, race and class combinations, gender restrictions, missing traits and realm isolation. Synthetic clip identifiers stand in for a player’s personal recordings. No speech service or game client is required. This checks selection and timing. Listen to the assembled line to judge pronunciation and pacing.
+The test verifies the Lua inputs, runs the add-on with a simulated clock and compares 8,097 individual choices and 5,959 combined cases against the companion. It checks captions, repeated names, race and class combinations, gender restrictions, missing traits and realm isolation. Synthetic clip identifiers stand in for a player’s personal recordings. No speech service or game client is required. This checks selection and timing. Listen to the assembled line to judge pronunciation and pacing.
 
 ## Files and services
 

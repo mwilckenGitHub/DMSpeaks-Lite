@@ -2117,7 +2117,8 @@ void exercise(Window &w,const QString &path,const QString &oracle,const QString 
         u.kind->setCurrentIndex(0);u.search->clear();
         qInfo("PASS whole-line and mixed name/class filters use identical recording slots");
         if(catalog.first().packRevision==racepack::infillDirectory ||
-           catalog.first().packRevision==racepack::joinDirectory) {
+           catalog.first().packRevision==racepack::joinDirectory ||
+           catalog.first().packRevision==racepack::classDirectory) {
             u.search->setText("1337");
             const auto *mixed=w.line();
             check(mixed && mixed->id=="1337" && mixed->hasSlot("r") && mixed->hasSlot("c"),
@@ -2142,6 +2143,29 @@ void exercise(Window &w,const QString &path,const QString &oracle,const QString 
             check(u.script->toPlainText().contains("a warrior to prove"),"individual class caption");
             u.search->clear();
             qInfo("PASS isolated race and class captions, forward skip, whole-line profile restoration");
+        }
+        if(catalog.first().packRevision==racepack::classDirectory) {
+            const QStringList jobs{"druid","hunter","mage","paladin","priest","rogue","shaman","warlock","warrior"};
+            int slotsChecked=0;
+            for(const auto &row:catalog) {
+                for(int pos=0;pos<row.order.size();++pos) {
+                    const auto &step=row.order[pos];
+                    if(step.key!="c") continue;
+                    check(step.choices.value("traveler")==step.fallback &&
+                          row.sequence({{"g","male"}}).value(pos)==step.fallback,"unknown class fallback");
+                    QSet<int> played;
+                    for(const auto &job:jobs) {
+                        const auto choice=step.choices.value(job);
+                        check(choice>0 && choice!=step.fallback &&
+                              row.sequence({{"g","male"},{"c",job}}).value(pos)==choice,"missing class choice");
+                        played.insert(choice);
+                    }
+                    check(played.size()==jobs.size(),"two classes share an alternate");
+                    ++slotsChecked;
+                }
+            }
+            check(slotsChecked>0,"no class slots");
+            qInfo("PASS all nine class selections and Traveler on %d slots",slotsChecked);
         }
         const auto selectedId=multi->id;
         u.search->setText(selectedId);

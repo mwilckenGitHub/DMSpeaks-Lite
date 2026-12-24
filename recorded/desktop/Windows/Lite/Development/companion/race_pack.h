@@ -3,7 +3,12 @@
 
 namespace lite::racepack {
 // The infill preview merges redundant fixed fragments into complete phrases.
-// All three catalogs share the same name slots and stock Lua player.
+// The class edition only appends choices. Existing clip IDs and audio are identical.
+inline constexpr qint64 classBytes = 883223108;
+inline constexpr qint64 classOffset = 882454497;
+inline constexpr auto classDirectory = "e904fbc96011d0663f62962a22f137a2e6853379b5b34c624ab070964fba76fc";
+inline constexpr auto classCatalog = "5939f8f4d59d869e6813f4304cc19c444eb8609d6db16034ac8e3d2e8e052c34";
+inline constexpr int classClips = 8997;
 // Second pass. The prior infill archive remains playable.
 inline constexpr qint64 joinBytes = 883055335;
 inline constexpr qint64 joinOffset = 882287578;
@@ -21,6 +26,6 @@ inline constexpr auto directory = "535ed69140c2c08bcaf029a105b088ba84f5b65613bde
 inline constexpr auto catalog = "5c11ff7850314adf6765c9ef9a1f6a29de44b042bdf44b554d949045b2f4e405";
 inline constexpr auto original = "1c672f41cad1d714cebe254987fea513afb8bce1fb7abaa4e347277eb7de8645";
 inline bool hasTraits(const QByteArray &pin) {
-    return pin == original || pin == catalog || pin == infillCatalog || pin == joinCatalog;
+    return pin == original || pin == catalog || pin == infillCatalog || pin == joinCatalog || pin == classCatalog;
 }
 }

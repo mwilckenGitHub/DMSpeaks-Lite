@@ -28,6 +28,7 @@ def pinned(data, digest):
 
 
 # Use the same Lua checks when reopening a verified, older infill ZIP.
+CLASS_CATALOG = '5939f8f4d59d869e6813f4304cc19c444eb8609d6db16034ac8e3d2e8e052c34'
 PREVIOUS_CATALOG = '3f15ce43f9fd7dc8368755b42064edcf37e746314802ffb51527b891ccf36991'
 
 
@@ -37,8 +38,10 @@ def comparison(pack):
         for stem, digest in PINS.items():
             addon = 'DMSpeaksLiteQuestNames' if stem=='Enable' else 'DMSpeaksLiteQuest'
             payload = package.read(f'{addon}/{stem}.lua')
-            if stem == 'Catalog' and hashlib.sha256(payload).hexdigest() == PREVIOUS_CATALOG:
-                digest = PREVIOUS_CATALOG
+            if stem == 'Catalog':
+                actual = hashlib.sha256(payload).hexdigest()
+                if actual in (PREVIOUS_CATALOG,CLASS_CATALOG):
+                    digest = actual
             blobs[stem.lower()] = pinned(payload, digest)
     personal = pinned((ROOT.parent/'companion/Personal.lua').read_bytes(),
                       '15708477945ad2e29d4b2b30119f74f1654c3525a30a80ff3cb7444e033b047f')
@@ -57,7 +60,7 @@ def comparison(pack):
         else:
             key,profession,race,sex,named,files,caption = parts
             mixed.setdefault(key,[]).append([profession,race,sex,named=='1',files,caption])
-    if (len(rows),sum(map(len,rows.values())),len(mixed),sum(map(len,mixed.values()))) != (4021,8087,1434,5959):
+    if (len(rows),sum(map(len,rows.values())),len(mixed),sum(map(len,mixed.values()))) != (4021,8097 if actual==CLASS_CATALOG else 8087,1434,5959):
         raise ValueError('Incomplete reference coverage')
     return dict(rows=rows,mixed=mixed)
 

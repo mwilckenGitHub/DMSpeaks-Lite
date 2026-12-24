@@ -12,7 +12,7 @@ This repository contains the player, Windows companion, speech helpers and insta
 
 ## What you can hear
 
-The current preview contains 4,021 dialogue records, including three world events. Its 8,987 recordings cover quest offers, progress, turn-ins, greetings and conversations. Depending on the line, you can hear your character’s class, race, gender or saved name. The add-on plays the clips in order. It uses the recorded “Adventurer” when a personal name is missing.
+The current preview contains 4,021 dialogue records, including three world events. Its 8,997 recordings cover quest offers, progress, turn-ins, greetings and conversations. Depending on the line, you can hear your character’s class, race, gender or saved name. The add-on plays the clips in order. All 278 class slots have recordings for each of the nine classes. If your class is unknown, you’ll hear “Traveler”. If a personal name is missing, you’ll hear “Adventurer”.
 
 The add-on plays saved recordings on its own. **The Windows companion is required to fetch, preview and apply new names.** The current catalog has 1,132 lines with 1,181 places for names. Your character and the scope you choose determine which ones Lite offers.
 
