@@ -17,7 +17,7 @@
 namespace lite {
 namespace {
 const QString addon = QStringLiteral("DMSpeaksLiteQuest");
-const QByteArray packDigest = "8e594cb0d758f9f1d8adce3fb6e43c60694d32e212aa969b2aeb6e6a39c184dc";
+const QByteArray packDigest = "210df96c3724e6258af67834cf1d1d5f7f1b4f67c6e524c3f620e373ac05abba";
 void check(bool ok, const char *why) { if (!ok) throw std::runtime_error(why); }
 
 bool link(const QString &path) {

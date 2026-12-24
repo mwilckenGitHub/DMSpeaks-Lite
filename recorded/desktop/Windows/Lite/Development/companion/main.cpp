@@ -1938,7 +1938,8 @@ void exercise(Window &w,const QString &path,const QString &oracle,const QString 
         u.stop->click();
         u.kind->setCurrentIndex(0);u.search->clear();
         qInfo("PASS whole-line and mixed name/class filters use identical recording slots");
-        if(catalog.first().packRevision==racepack::infillDirectory) {
+        if(catalog.first().packRevision==racepack::infillDirectory ||
+           catalog.first().packRevision==racepack::joinDirectory) {
             u.search->setText("1337");
             const auto *mixed=w.line();
             check(mixed && mixed->id=="1337" && mixed->hasSlot("r") && mixed->hasSlot("c"),

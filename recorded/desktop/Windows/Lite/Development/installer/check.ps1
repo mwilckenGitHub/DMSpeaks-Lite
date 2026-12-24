@@ -9,7 +9,7 @@ $game=Join-Path $test 'World of Warcraft\_forever_'
 $ui=Join-Path $game Interface
 $addon=Join-Path $ui 'AddOns\DMSpeaksLiteQuest'
 $zip=Join-Path $homeApp 'app\DMSpeaks-WoW.zip'
-$pin='8e594cb0d758f9f1d8adce3fb6e43c60694d32e212aa969b2aeb6e6a39c184dc'
+$pin='210df96c3724e6258af67834cf1d1d5f7f1b4f67c6e524c3f620e373ac05abba'
 function Require([bool]$ok,[string]$name) {
     if(!$ok){ throw "Failed $name" }
     Write-Output "PASS $name"

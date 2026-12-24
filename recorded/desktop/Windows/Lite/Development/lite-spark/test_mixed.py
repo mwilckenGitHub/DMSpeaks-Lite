@@ -13,7 +13,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 PINS = {
-    'Catalog': '3f15ce43f9fd7dc8368755b42064edcf37e746314802ffb51527b891ccf36991',
+    'Catalog': '9f4019d5754aaad40699047702651a6bb09009d09c839c65c3c0231c8236fc86',
     'Recorded': 'c07c45d33e480e617b9c388e0abf4996e44d1247565a54d72e80bc9a15dff230',
     'Index': '25d12c180a7287979e041037ced96ecae429a172cfd2b0642a8dcda778a22718',
     'Controls': '1f5c157739c3c8f451840cda3983dbce844d3b04500061b3457def5ac04513ff',
@@ -27,12 +27,19 @@ def pinned(data, digest):
     return data
 
 
+# Use the same Lua checks when reopening a verified, older infill ZIP.
+PREVIOUS_CATALOG = '3f15ce43f9fd7dc8368755b42064edcf37e746314802ffb51527b891ccf36991'
+
+
 def comparison(pack):
     with zipfile.ZipFile(pack) as package:
         blobs = {}
         for stem, digest in PINS.items():
             addon = 'DMSpeaksLiteQuestNames' if stem=='Enable' else 'DMSpeaksLiteQuest'
-            blobs[stem.lower()] = pinned(package.read(f'{addon}/{stem}.lua'), digest)
+            payload = package.read(f'{addon}/{stem}.lua')
+            if stem == 'Catalog' and hashlib.sha256(payload).hexdigest() == PREVIOUS_CATALOG:
+                digest = PREVIOUS_CATALOG
+            blobs[stem.lower()] = pinned(payload, digest)
     personal = pinned((ROOT.parent/'companion/Personal.lua').read_bytes(),
                       '15708477945ad2e29d4b2b30119f74f1654c3525a30a80ff3cb7444e033b047f')
     recovered = json.loads(pinned((ROOT/'infills/name-recovery/names.json').read_bytes(),

@@ -4,6 +4,11 @@
 namespace lite::racepack {
 // The infill preview merges redundant fixed fragments into complete phrases.
 // All three catalogs share the same name slots and stock Lua player.
+// Second pass. The prior infill archive remains playable.
+inline constexpr qint64 joinBytes = 883055335;
+inline constexpr qint64 joinOffset = 882287578;
+inline constexpr auto joinDirectory = "08ec8ce2b2ac5955950eb14489ac86f85da1feb679b795fd372abab0620b14f8";
+inline constexpr auto joinCatalog = "9f4019d5754aaad40699047702651a6bb09009d09c839c65c3c0231c8236fc86";
 inline constexpr qint64 infillBytes = 882771243;
 inline constexpr qint64 infillOffset = 882003486;
 inline constexpr auto infillDirectory = "cc21682f20ebd01c715b2d18d0af90a3fbfad1039b010ab19dbd88d541df5ebf";
@@ -16,6 +21,6 @@ inline constexpr auto directory = "535ed69140c2c08bcaf029a105b088ba84f5b65613bde
 inline constexpr auto catalog = "5c11ff7850314adf6765c9ef9a1f6a29de44b042bdf44b554d949045b2f4e405";
 inline constexpr auto original = "1c672f41cad1d714cebe254987fea513afb8bce1fb7abaa4e347277eb7de8645";
 inline bool hasTraits(const QByteArray &pin) {
-    return pin == original || pin == catalog || pin == infillCatalog;
+    return pin == original || pin == catalog || pin == infillCatalog || pin == joinCatalog;
 }
 }
