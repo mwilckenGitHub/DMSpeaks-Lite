@@ -1,4 +1,5 @@
 #include "studio_verify.h"
+#include "speech_join.h"
 
 #include <QCryptographicHash>
 #include <QDirIterator>
@@ -337,6 +338,7 @@ QJsonObject validate(const QDir &dir, const Settings &settings) {
     const auto originals=readTakes(dir,settings.tempo,ratio);
     QJsonObject counts{{"paced_takes",qint64(originals.size())}};
     QHash<QString,QByteArray> fixed;
+    QHash<QString,QJsonObject> defaults;
     for (const auto &entry : clips) {
         const auto c=entry.toObject();
         const auto id=c["id"].toString();
@@ -349,8 +351,20 @@ QJsonObject validate(const QDir &dir, const Settings &settings) {
         const auto data=pcm16(wav);
         const auto source=originals.value(c["source"].toString()).pcm;
         const auto start=frames(c["start"]), stop=frames(c["stop"]);
-        require(stop>start && stop<=source.size()/2 && stop-start==frames(c["samples"]) &&
-                source.mid(2*start,2*(stop-start))==data, "cut");
+        require(stop>start && stop<=source.size()/2 && stop-start==frames(c["samples"]), "cut");
+        auto expected=source.mid(2*start,2*(stop-start));
+        if (c["source"]=="base" && c.contains("marker")) defaults.insert(id,c);
+        if (c.contains("blend_ms") || c.contains("blend_base")) {
+            const auto key=c["blend_base"].toString();
+            const auto base=defaults.value(key);
+            const auto ms=c["blend_ms"].toInt();
+            require(!base.isEmpty() && c["source"]!="base" && c["marker"]==base["marker"] &&
+                    doc["choices"][key].toArray().contains(id) && ms==doc["snapping"]["blend_ms"].toInt(),
+                    "blend source");
+            expected=join::blendPcm(expected,originals.value("base").pcm,
+                                    frames(base["start"]),frames(base["stop"]),ms);
+        }
+        require(expected==data,"cut");
         verifyDelivery(wav,data,delivery,settings);
         increment(counts,"pairs");
         increment(counts,c["role"]=="narration" ? "narration" : c.contains("marker") ? "infill" : "base");

@@ -892,6 +892,10 @@ last=last.."x";check(false)
         require(FetchQueue::playback(cache,library.lines,player,{route}).value(line.id)==clips &&
                 FetchQueue::playback(cache,library.lines,other,{route}).isEmpty(),
                 "generated name cache crossed characters or lost an occurrence");
+        auto twin=player;
+        twin.realm+="-other"; // Explicitly reuse the roster ID as well as the name.
+        require(FetchQueue::playback(cache,library.lines,twin,{route}).isEmpty(),
+                "Generated names crossed realms with identical profile IDs");
         auto stranger=who;stranger.realm+="-other";
         require(personal::installed(folder,who,library.lines).value(line.id)==clips &&
                 personal::installed(folder,stranger,library.lines).isEmpty(),"applied name preview identity");

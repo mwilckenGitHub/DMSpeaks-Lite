@@ -45,6 +45,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <memory>
+#include <optional>
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QProcess>
@@ -303,6 +304,11 @@ struct Window : QMainWindow {
         FetchQueue::Saved applied, generated;
     } saved;
     quint64 savedEpoch=0;
+    bool checkingNames=false;
+    // Only the current whole-line selection owns a pending request. A scan
+    // may be followed by a second asynchronous splice for a fixed recording.
+    struct PendingPlay { bool audition; int startClip; };
+    std::optional<PendingPlay> pendingPlay;
     QSet<QString> preparing,assembled;
     QAction *generic=nullptr;
     personal::Clips namesFor(const Line &row) const {
@@ -327,29 +333,40 @@ struct Window : QMainWindow {
         return row.recovered && !assembled.contains(row.id) ? personal::Clips{} : saved.generated.value(row.id);
     }
     bool hasPreview(const Line &row) const {return !namesFor(row).isEmpty();}
+    void savedLineReady() {
+        if(!line() || ui.part->currentIndex()!=0 || player.state!=Transport::Stopped) return;
+        const auto request=pendingPlay;
+        showLine(false);
+        if(request) toggle(request->audition,request->startClip);
+    }
     void scanNames() {
         const auto stamp=++savedEpoch;
+        pendingPlay.reset();
+        checkingNames=false;
         saved={};
         preparing.clear();assembled.clear();
         if(!library || !person() || generic->isChecked()) return;
+        const auto folder=client==source && !client.isEmpty() && person()->verified
+            ?client+"/Interface/AddOns/DMSpeaksLiteQuest":QString{};
+        const auto routes=connections.routes();
+        if(folder.isEmpty() && routes.isEmpty()) return;
+        checkingNames=true;
         // Avoid queueing scans for every intermediate selection on a fast scroll.
-        QTimer::singleShot(60,this,[this,stamp]{
+        QTimer::singleShot(60,this,[this,stamp,folder,routes]{
             if(stamp!=savedEpoch || !person() || !library) return;
             const auto cache=QFileInfo(preferencesFile).absolutePath()+"/names";
-            const auto folder=client==source && !client.isEmpty() && person()->verified
-                ?client+"/Interface/AddOns/DMSpeaksLiteQuest":QString{};
-            const auto routes=connections.routes();
             const auto rows=library->lines;
             const auto p=*person();
             auto *watch=new QFutureWatcher<SavedNames>(this);
             connect(watch,&QFutureWatcherBase::finished,this,[this,watch,stamp]{
                 watch->deleteLater();
                 if(stamp!=savedEpoch) return;
+                checkingNames=false;
                 saved=watch->result();
-                if(saved.applied.isEmpty() && saved.generated.isEmpty()) return;
-                updateRows();
-                if(line() && ui.part->currentIndex()==0 && player.state==Transport::Stopped &&
-                   (saved.generated.contains(line()->id) || saved.applied.contains(line()->id))) showLine(false);
+                if(!saved.applied.isEmpty() || !saved.generated.isEmpty()) updateRows();
+                // An empty scan also completes a waiting Play, using Adventurer.
+                if(pendingPlay || (line() && (saved.generated.contains(line()->id) ||
+                   saved.applied.contains(line()->id)))) savedLineReady();
             });
             watch->setFuture(QtConcurrent::run([cache,folder,routes,rows,p]{
                 SavedNames result;
@@ -378,8 +395,7 @@ struct Window : QMainWindow {
             if(!b.isEmpty()) saved.generated.insert(id,{{cut->clip,b}});
             if(!b.isEmpty()) assembled.insert(id);
             updateRows();
-            if(line() && line()->id==id && !ui.part->currentIndex() && player.state==Transport::Stopped)
-                showLine(false);
+            if(line() && line()->id==id) savedLineReady();
         });
         job->setFuture(QtConcurrent::run([stock,phrases,cut]{
             try {return cut->render(stock,phrases);} catch(...) {return QByteArray{};}
@@ -509,6 +525,7 @@ struct Window : QMainWindow {
         auto *speechSettings=settings->addAction("&Connections…",this,[this]{
             ++nameRequest;
             ui.namePreview->setEnabled(person()!=nullptr);
+            pendingPlay.reset();
             player.stop();
             connections.edit(this);scanNames();updateRows();showLine();
         });
@@ -602,7 +619,7 @@ struct Window : QMainWindow {
         connect(ui.play,&QPushButton::clicked,this,[this]{if(player.state!=Transport::Playing) toggle();});
         connect(ui.pause,&QPushButton::clicked,this,[this]{if(player.state==Transport::Playing) player.play();});
         connect(ui.skip,&QPushButton::clicked,this,[this]{skipInfill();});
-        connect(ui.stop,&QPushButton::clicked,this,[this]{player.stop();updateClock();});
+        connect(ui.stop,&QPushButton::clicked,this,[this]{pendingPlay.reset();player.stop();updateClock();});
         connect(ui.position,&QSlider::valueChanged,this,[this](int n) {
             if(!ui.position->isSliderDown()) player.seek(n);
         });
@@ -843,7 +860,8 @@ struct Window : QMainWindow {
         // A save by a different character must not interrupt an audition.
         if(live && !refresh && person() && person()->id==previous && person()->traits==old.traits &&
             person()->level==old.level && person()->armory==old.armory && person()->faction==old.faction &&
-            person()->displayName()==old.displayName()) return;
+            person()->name==old.name && person()->realm==old.realm && person()->region==old.region &&
+            person()->verified==old.verified) return;
         showPerson(refresh);
     }
     void filterPeople(bool update=true) {
@@ -891,6 +909,7 @@ struct Window : QMainWindow {
             ui.state->setText("This recording pack has no playable name lines for this character.");
             return;
         }
+        pendingPlay.reset();
         player.clear();
         ++nameRequest;
         const Selection selected{*person(),*line(),source==client?client:QString{},
@@ -915,6 +934,7 @@ struct Window : QMainWindow {
     }
     void nameSettings() {
         if (!person()) return;
+        pendingPlay.reset();
         player.stop();
         const int request=++nameRequest;
         ui.namePreview->setEnabled(false);
@@ -943,6 +963,7 @@ struct Window : QMainWindow {
         voices->setFuture(QtConcurrent::run([]{ return installed({{"action","voices"}}); }));
     }
     int startName() {
+        pendingPlay.reset();
         ++nameRequest;
         player.clear();
         ui.namePreview->setEnabled(false);
@@ -1276,6 +1297,7 @@ struct Window : QMainWindow {
     }
     void loadPack(const QString &path) {
         int id=++revision;
+        pendingPlay.reset();
         player.stop();
         ui.packInfo->setText("Checking the recording pack…");
         auto *watch=new QFutureWatcher<std::shared_ptr<Library>>(this);
@@ -1298,6 +1320,7 @@ struct Window : QMainWindow {
     }
     void setLibrary(std::shared_ptr<Library> value) {
         QSignalBlocker b(ui.lines), c(ui.search), d(ui.kind);
+        pendingPlay.reset();
         player.clear();
         ++nameRequest;
         nameAudio.clear();
@@ -1355,6 +1378,7 @@ struct Window : QMainWindow {
         return n>0 ? QList<int>{n} : r->sequence(who());
     }
     void showLine(bool resetPart=true) {
+        pendingPlay.reset();
         player.clear();
         nominal=0;
         auto *r=line();
@@ -1389,7 +1413,6 @@ struct Window : QMainWindow {
             if(!part) prepareFixed(*r);
             const auto selectedNames=part?personal::Clips{}:namesFor(*r);
             if (part>0) ui.command->setText(QString("/dmlite clip %1 %2").arg(r->id).arg(part));
-            ui.play->setEnabled(!seq.isEmpty() && (part || !preparing.contains(r->id)));
             QStringList details{stage(r->stage)};
             if(!r->quest.isEmpty()) details<<"Quest "+r->quest;
             if(!r->npc.isEmpty()) details<<"NPC "+r->npc;
@@ -1428,11 +1451,10 @@ struct Window : QMainWindow {
         QSignalBlocker block(ui.position);
         ui.position->setEnabled(player.prepared());
         const bool ready=player.state!=Transport::Loading && length>0;
-        ui.play->setEnabled(ready && player.state!=Transport::Playing &&
-                (ui.part->currentIndex()>0 || !line() || !preparing.contains(line()->id)));
+        ui.play->setEnabled(ready && !pendingPlay && player.state!=Transport::Playing);
         ui.pause->setEnabled(player.state==Transport::Playing);
         ui.skip->setEnabled(line() && player.state!=Transport::Loading);
-        ui.stop->setEnabled(player.state!=Transport::Stopped || player.position()>0);
+        ui.stop->setEnabled(pendingPlay || player.state!=Transport::Stopped || player.position()>0);
         if(!ui.position->isSliderDown()) {
             ui.position->setRange(0,length);
             ui.position->setValue(player.position());
@@ -1468,7 +1490,6 @@ struct Window : QMainWindow {
                     ui.lines->setCurrentItem(item);
                     ui.lines->scrollToItem(item);
                 } else ui.part->setCurrentIndex(0);
-                if(preparing.contains(row.id)) return;
                 toggle(audition,j);
                 return;
             }
@@ -1487,7 +1508,13 @@ struct Window : QMainWindow {
             const auto clips=selectedSequence();
             if (clips.isEmpty()) return;
             const auto &row=*line();
-            if(!ui.part->currentIndex() && preparing.contains(row.id)) return;
+            if(!ui.part->currentIndex() && row.canName() && !hasPreview(row) &&
+               (checkingNames || preparing.contains(row.id))) {
+                pendingPlay=PendingPlay{audition,startClip};
+                ui.state->setText(checkingNames?"Checking saved names…":"Preparing saved name…");
+                updateClock();
+                return;
+            }
             const auto replacements=ui.part->currentIndex()==0 ? namesFor(row) : personal::Clips{};
             for(int i=0;i<clips.size();++i) {
                 const int clip=clips.at(i);
@@ -1592,6 +1619,117 @@ void checkPortraits(const QString &folder) {
     w.setProfiles(file);
     check(w.person()->photo.isNull() && w.person()->portrait.endsWith("/8-1.jpg"),"bad local image fallback");
     qInfo("PASS Armory 9/10, offline defaults, identity, local JPEG, cache, retry, delayed replies and opt-out");
+}
+
+// Enter a whole-line playback request in the same event turn as a profile
+// change. No service is used. These two Ogg markers are exactly 100 ms each.
+static void checkEarlyPlayback(const std::shared_ptr<Library> &library,auto wait) {
+    QTemporaryDir dir;
+    check(dir.isValid() && QDir(dir.path()).mkdir("names"),"playback cache fixture");
+    const auto prefs=dir.filePath("speech.ini");
+    {
+        QSettings settings(prefs,QSettings::IniFormat);
+        const QJsonObject route{{"connection_id","offline"},{"name","Offline test"},
+            {"transport","local"},{"engine","fish_omni"},{"model","drama-3"}};
+        settings.setValue("speech/profiles",QJsonDocument(QJsonArray{route}).toJson(QJsonDocument::Compact));
+    }
+    const auto offline=[](QUrl,int,Armory::Received done){done({});};
+    Window f(prefs,offline,dir.filePath("models"),offline);
+    auto &u=f.ui;
+    f.player.muteDeviceForTest();
+    f.setProfiles(":/examples.json");
+    const auto &rows=library->lines;
+    const auto pair=std::find_if(rows.cbegin(),rows.cend(),[](const Line &r){return r.id=="813";});
+    check(pair!=rows.cend() && f.person() && f.connections.routes().size()==1,"missing early playback fixture");
+    auto seed=[&](const Line &row){
+        const auto plan=FetchPlan::build(rows,row,*f.person(),f.connections.routes().first(),{},
+                                        f.person()->name,FetchPlan::Selected,{});
+        check(!plan.requests.isEmpty(),"empty playback test plan");
+        for(const auto &item:plan.requests) {
+            const auto bytes=personal::encode(InfillTest::wave(86+item.slot));
+            const auto pin=QCryptographicHash::hash(item.key.toLatin1()+bytes,QCryptographicHash::Sha256).toHex();
+            InfillTest::write(dir.filePath("names/"+item.key+".take"),pin+bytes);
+        }
+    };
+    const auto fixed=std::find_if(rows.cbegin(),rows.cend(),[&](const Line &r){
+        return r.recovered && r.recovered->clip>1 && !r.sequence(f.who()).isEmpty();
+    });
+    check(fixed!=rows.cend(),"missing embedded name");
+    seed(*pair);
+    seed(*fixed);
+    f.setLibrary(library);
+    u.search->setText(pair->id);
+    check(f.line()==&*pair && !f.hasPreview(*pair),"expected a pending first scan");
+    f.toggle(false);
+    check(f.player.state==Transport::Stopped && !f.player.prepared() && u.stop->isEnabled(),
+          "Play loaded Adventurer before checking for saved names");
+    wait([&]{return f.player.prepared();});
+    check(f.namesFor(*pair).size()==2 && u.script->toPlainText().contains(f.person()->name),
+          "first playback missing the saved pair");
+    const auto sequence=f.selectedSequence();
+    int checked=0;
+    for(int i=0;i<sequence.size();++i) if(pair->order[i].key=="n") {
+        const auto end=i+1==sequence.size()?f.player.duration():f.player.clipStart(i+1);
+        check(qAbs(end-f.player.clipStart(i)-100)<=1,"first playback decoded a stock name");
+        ++checked;
+    }
+    check(checked==2,"expected two timed names");
+    qInfo("PASS fast Play waits for both saved name clips before decoding");
+
+    // Queue Stop and rapid A -> B -> A inside the same scan delay.
+    f.showPerson();
+    u.play->click();
+    check(f.pendingPlay && f.pendingPlay->audition && u.stop->isEnabled(),"Play intent lost");
+    u.stop->click();
+    check(!f.pendingPlay && !u.stop->isEnabled(),"pending Play did not stop");
+    wait([&]{return !f.checkingNames;});
+    check(f.hasPreview(*pair) && !f.player.prepared() && f.player.state==Transport::Stopped,
+          "Stop allowed delayed playback");
+    f.showPerson();
+    f.toggle(false);
+    u.people->setCurrentRow(1);
+    u.people->setCurrentRow(0);
+    wait([&]{return !f.checkingNames;});
+    check(f.hasPreview(*pair) && !f.pendingPlay && !f.player.prepared(),
+          "an old Play followed a round trip between characters");
+    u.people->setCurrentRow(1);
+    f.toggle(false);
+    wait([&]{return f.player.prepared();});
+    check(!f.hasPreview(*pair) && u.script->toPlainText().contains("Adventurer") &&
+          qAbs(f.nominal-f.player.duration())<100,"empty lookup did not play the fallback");
+    u.people->setCurrentRow(0);
+    u.part->setCurrentIndex(1);
+    f.toggle(false);
+    check(!f.pendingPlay && f.player.state==Transport::Loading,"isolated clip waited on a name");
+    u.part->setCurrentIndex(0);
+    f.generic->setChecked(true);
+    f.toggle(false);
+    check(!f.pendingPlay && f.player.state==Transport::Loading,"explicit Adventurer was delayed");
+    f.generic->setChecked(false);
+    u.kind->setCurrentIndex(1);
+    u.search->setText(fixed->id);
+    check(f.line()==&*fixed,"cannot select recovered name");
+    f.skipInfill(false);
+    const int position=fixed->stepForClip(fixed->recovered->clip);
+    check(position>0 && f.pendingPlay && f.pendingPlay->startClip==position,
+          "Skip failed to remember the name position");
+    wait([&]{return f.player.prepared();});
+    check(f.assembled.contains(fixed->id) && f.hasPreview(*fixed) &&
+          f.player.position()==f.player.clipStart(position) &&
+          qAbs(f.player.duration()-f.nominal)<100,"Skip did not cue the rebuilt clip");
+    // Deliver a second saved splice synchronously so the test enters the
+    // exact interval before the worker can notify the window of completion.
+    const auto cached=FetchQueue::playback(dir.filePath("names"),{*fixed},*f.person(),f.connections.routes());
+    f.assembled.clear();
+    f.saved.generated=cached;
+    f.showLine();
+    check(f.preparing.contains(fixed->id),"local splice was not queued");
+    f.skipInfill(false);
+    check(f.pendingPlay && u.stop->isEnabled(),"Skip ignored during local splice");
+    u.stop->click();
+    wait([&]{return f.assembled.contains(fixed->id);});
+    check(!f.player.prepared() && !f.pendingPlay,"cancelled splice restarted playback");
+    qInfo("PASS Stop, A-B-A, empty name lookup, original clip, explicit Adventurer and fixed Skip");
 }
 
 void exercise(Window &w,const QString &path,const QString &oracle,const QString &preview) {
@@ -1817,6 +1955,45 @@ void exercise(Window &w,const QString &path,const QString &oracle,const QString 
         u.refresh->click();
         waitFor([&]{return !w.scanning;});
         check(std::any_of(w.roster.begin(),w.roster.end(),[&](const Character &p){return p.id==who && p.verified;}),"standalone without Questie");
+        {
+            // Older clients store Account/Realm/Name. An account-wide snapshot
+            // from one realm must not supply another character's GUID or traits.
+            QTemporaryDir roots;
+            check(roots.isValid(),"temporary two-realm profile folder");
+            const QString base=roots.path()+"/WTF/Account/Fiction";
+            const QString north=base+"/North Vale/"+first, south=base+"/South Vale/"+first;
+            const auto saved=snapshot(first,level).replace(last,"North Vale");
+            stamp(base+"/character-list-order.txt","Version: 2\n"+line(a,1)+line(b,2));
+            stamp(base+"/SavedVariables/DMSpeaksLite.lua",QString(saved).replace("DMSpeaksLiteQuestPrefs","DMSpeaksLiteSettings"));
+            stamp(north+"/AddOns.txt","");stamp(south+"/AddOns.txt","");
+            const auto pair=fetchCharacters(roots.path()).players;
+            // A newly created folder can sort ahead of a verified character.
+            check(pair.size()==2 && std::count_if(pair.cbegin(),pair.cend(),[](const Character &p){
+                return p.verified&&p.realm=="North Vale"&&p.traits.value("c")=="Warrior";
+            })==1 && std::any_of(pair.cbegin(),pair.cend(),[](const Character &p){
+                return !p.verified&&p.realm=="South Vale"&&p.traits.value("c").isEmpty();
+            }),"Account-wide save crossed realms");
+            stamp(south+"/SavedVariables/DMSpeaksLiteQuest.lua",saved);
+            stamp(base+"/SavedVariables/Questie.lua","QuestieConfig = {\n[\"char\"] = {\n[\""+first+
+                  " - South Vale\"] = {\n[\"guid\"] = \"Player-"+b+"\",\n[\"townsfolkClass\"] = \"MAGE\",\n},\n},\n}\n");
+            const auto second=fetchCharacters(roots.path()).players;
+            check(second.size()==2 && second[0].verified && second[1].verified &&
+                  second[0].traits.value("c")=="Warrior" && second[1].traits.value("c")=="Mage" &&
+                  second[1].realm=="South Vale" && second[1].traits.value("r").isEmpty() &&
+                  second[0].id!=second[1].id,"Stale per-character save or Questie crossed realms");
+            stamp(base+"/4567/"+first+"/AddOns.txt","");
+            const auto unknown=fetchCharacters(roots.path()).players;
+            check(unknown.size()==3 && std::any_of(unknown.cbegin(),unknown.cend(),[](const Character &p){
+                return !p.verified&&p.realm.isEmpty()&&p.traits.value("c").isEmpty();
+            }),"Numeric realm guessed from account save");
+            stamp(base+"/4567/"+first+"/SavedVariables/DMSpeaksLiteQuest.lua",
+                  QString(saved).replace("North Vale","West Vale").replace("WARRIOR","ROGUE"));
+            const auto synced=fetchCharacters(roots.path()).players;
+            check(std::any_of(synced.begin(),synced.end(),[](const Character &p){
+                return p.realm=="West Vale"&&p.traits.value("c")=="Rogue";
+            }),"Numeric realm lost its own saved details");
+            qInfo("PASS Same name on two realms, account save, Questie and numbered folders");
+        }
         qInfo("PASS generated roster, first save, automatic refresh, F5, identity, old folders and standalone sync");
     }
     QFile input(scratch.filePath("roster.json"));
@@ -1874,6 +2051,7 @@ void exercise(Window &w,const QString &path,const QString &oracle,const QString 
     if(path.isEmpty()) return;
     w.loadPack(path);
     waitFor([&]{return bool(w.library);});
+    if(w.library->retakeCatalog) checkEarlyPlayback(w.library,waitFor);
     const auto &catalog=w.library->lines;
     check(!catalog.isEmpty() && w.line()==&catalog.first() && u.search->text().isEmpty() &&
           u.lines->currentItem()==u.lines->topLevelItem(0) && u.kind->currentIndex()==0,"initial catalog order");
@@ -1985,6 +2163,9 @@ void exercise(Window &w,const QString &path,const QString &oracle,const QString 
         qint64 longest=0;
         for(int i=0;i<24;++i) {
             if(!device || i%4==3) {
+                // This test switches during actual decoding. The pending
+                // request and cancel cases are covered in checkEarlyPlayback.
+                waitFor([&]{return !w.checkingNames;});
                 w.toggle(false);
                 check(w.player.state==Transport::Loading,"switch during load");
                 if(i%2==0) waitFor([&]{return w.player.prepared();});
@@ -2243,6 +2424,35 @@ void exercise(Window &w,const QString &path,const QString &oracle,const QString 
         for(const auto &part:repeated->order) if(part.key=="n")
             installedPair.insert(part.fallback,("old-"+repeated->file(part.fallback)).toUtf8());
         check(installedPair.size()==2,"wrong number of preview placements");
+        {
+            // The folder can stay the same while its GUID disappears from the
+            // client list or the portal changes. A previous overlay is stale.
+            const auto roster=w.roster;
+            auto twin=*w.person();
+            twin.fromGame=twin.recent=twin.verified=true;
+            twin.region="us";twin.realm="North Vale";twin.armory={};
+            w.displayProfiles({twin},false,true);
+            w.saved.applied.insert(repeated->id,installedPair);
+            const auto scan=w.savedEpoch;
+            w.displayProfiles({twin},false,true);
+            check(w.namesFor(*repeated)==installedPair && w.savedEpoch==scan,
+                  "unchanged refresh interrupted preview");
+            twin.verified=false;
+            w.displayProfiles({twin},false,true);
+            check(w.namesFor(*repeated).isEmpty() && w.savedEpoch>scan,
+                  "unverified folder retained installed audio");
+            w.saved.generated.insert(repeated->id,installedPair);
+            twin.region="eu";
+            w.displayProfiles({twin},false,true);
+            check(w.namesFor(*repeated).isEmpty(),"portal change kept generated audio");
+            w.saved.generated.insert(repeated->id,installedPair);
+            twin.realm="South Vale";
+            w.displayProfiles({twin},false,true);
+            check(w.namesFor(*repeated).isEmpty(),"realm change kept generated audio");
+            w.displayProfiles(roster,false,false);
+            u.people->setCurrentRow(originalPerson);
+            qInfo("PASS Verified name rescans, unchanged selection, portal and realm changes");
+        }
         w.saved.applied.insert(repeated->id,installedPair);
         w.previewLine=repeated->id;
         w.nameAudio.insert(repeated->file(installedPair.constBegin().key()),"first new name");
@@ -2376,7 +2586,7 @@ void exercise(Window &w,const QString &path,const QString &oracle,const QString 
     check(nameSlots==862 && namedRows==831,"name coverage");
     qInfo("PASS %d name placements on %d records",nameSlots,namedRows);
     w.toggle(false);
-    waitFor([&]{return w.player.state!=Transport::Loading;},18);
+    waitFor([&]{return !w.pendingPlay && w.player.state!=Transport::Loading;},18);
     if (!w.player.prepared()) qWarning()<<u.state->text();
     check(w.player.prepared() && qAbs(w.player.duration()-w.nominal)<100,"four-clip decode duration");
     w.player.seek(2100);

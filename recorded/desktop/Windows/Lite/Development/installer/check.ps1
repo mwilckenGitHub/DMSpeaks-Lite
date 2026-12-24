@@ -71,10 +71,15 @@ if($Maintain) {
     $hash=(Get-FileHash -LiteralPath $clip.FullName).Hash
     Remove-Item -LiteralPath $clip.FullName
     Set-Content -LiteralPath "$addon\extra.txt" 'preserve change'
+    $loose=Join-Path "$addon\Recordings" 'unmanaged-test.ogg'
+    Set-Content -LiteralPath $loose 'private fixture'
+    $looseHash=(Get-FileHash -LiteralPath $loose).Hash
     Invoke-Maintenance '/REPAIR'
     Require ((Get-FileHash -LiteralPath $clip.FullName).Hash -eq $hash) 'restored missing clip'
     $backup=Get-ChildItem -LiteralPath $ui -Directory -Filter 'DMSpeaks-backup-*' |Select-Object -First 1
     Require ((Get-Content -LiteralPath "$($backup.FullName)\extra.txt") -eq 'preserve change') 'preserved customized folder'
+    Require (!(Test-Path -LiteralPath $loose)) 'unmanaged clip isolated from stock playback'
+    Require ((Get-FileHash -LiteralPath "$($backup.FullName)\Recordings\unmanaged-test.ogg").Hash -eq $looseHash) 'custom recording preserved in backup'
     # Reinstall from the same stock input without accumulating a second game tree.
     $before=@(Get-ChildItem -LiteralPath $ui -Directory -Filter 'DMSpeaks-backup-*').Count
     Invoke-Setup $setup '/ACCEPTEULA'

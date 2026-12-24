@@ -25,6 +25,8 @@ The add-on plays saved recordings on its own. **The Windows companion is require
 
 If a line says your name twice, Lite keeps the previous pair together until both replacements are ready. Resume an interrupted fetch to finish the missing part. **Listen** remembers the pronunciation you play for the preview. **Apply line to WoW** updates the game copy.
 
+If you switch characters and immediately press **Play** or **Skip**, Lite waits for the selected character’s saved name. **Stop** cancels playback while Lite checks. Choose **Playback → Use Adventurer** to hear the original line. Characters with the same name on different realms keep separate recordings.
+
 ### Where the speech comes from
 
 Lite uses AI-generated speech. A compatible speech service can run on a capable PC or on a separate computer reached over SSH, such as a DGX Spark. On a configured local or SSH Drama 3 service, Lite automatically uses the surrounding dialogue to generate the replacement. Greetings without that context use the speaker’s voice reference. The speech host needs the compatible helper and matching references.

@@ -4,6 +4,7 @@
 // Speech edits use half-open bounds [start, stop) on the paced 48 kHz master.
 // No model calls and no time stretching. TTS marks are evidence, not edits.
 #include "dm/audio_io.h"
+#include "../../native/speech_join.h"
 #include <QCryptographicHash>
 #include <QJsonArray>
 #include <QRegularExpression>
@@ -365,8 +366,7 @@ struct Edit {
       double x = donor.pcm[donor.cut.start + j];
       if (fade && ((j < fade && span.start > 0) || (tail < fade && base.cut.stop < base.size()))) {
         const auto a = j < fade ? base.cut.start + j : base.cut.stop - 1 - tail;
-        const double gain = 0.5 - 0.5 * std::cos(3.141592653589793 * std::min(j, tail) / (fade - 1));
-        x = gain * x + (1 - gain) * base.pcm[a];
+        x = dm::join::blended(base.pcm[a], x, std::min(j, tail), fade);
       }
       out.push_back(x);
     }

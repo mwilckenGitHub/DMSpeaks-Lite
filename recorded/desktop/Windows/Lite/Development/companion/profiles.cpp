@@ -150,11 +150,6 @@ QJsonObject characterData(const QString &path) {
     if(raw.isEmpty()) return {};
     try {return snapshot(raw);} catch(const std::runtime_error &){return {};}
 }
-bool matches(const QJsonObject &row,const QString &key) {
-    auto first=row["name"].toString();
-    return !first.isEmpty() && (keyFor(first+" "+row["realm"].toString())==key || keyFor(first)==key);
-}
-
 struct IndexEntry { QString guid, profession; };
 // Optional bootstrap for characters played before Lite was installed.
 // Restrict lookups to QuestieConfig.char[full name].guid and class.
@@ -253,11 +248,24 @@ GameRoster fetchCharacters(const QString &client) {
                     track(sv+"/DMSpeaksLiteQuest.lua");
                     track(sv+"/DMSpeaksLite.lua");
                 }
-                const auto key=keyFor(folder.fileName());
+                // Some clients write Realm/Name, others use a numbered directory
+                // and Name-Realm. A bare name under a number cannot establish
+                // which realm an account-wide save was written for.
+                const auto full=folder.fileName();
+                const auto split=full.indexOf('-');
+                const auto first=split>0?full.left(split):full;
+                static const QRegularExpression numbered("^[0-9]+$");
+                const auto world=split>0?full.mid(split+1):
+                    numbered.match(realm.fileName()).hasMatch()?QString{}:realm.fileName();
+                const auto matches=[&](const QJsonObject &record){
+                    return keyFor(record["name"].toString())==keyFor(first) &&
+                           (world.isEmpty() || keyFor(record["realm"].toString())==keyFor(world));
+                };
                 auto row=vars?characterData(sv+"/DMSpeaksLiteQuest.lua"):QJsonObject{};
-                if(!matches(row,key) && vars) row=characterData(sv+"/DMSpeaksLite.lua");
-                if(!matches(row,key)) row=matches(old,key)?old:QJsonObject{};
-                const auto other=known.value(key);
+                if(!matches(row) && vars) row=characterData(sv+"/DMSpeaksLite.lua");
+                if(!matches(row)) row=!world.isEmpty() && matches(old)?old:QJsonObject{};
+                const auto savedRealm=row.value("realm").toString(world);
+                const auto other=savedRealm.isEmpty()?IndexEntry{}:known.value(keyFor(first+" "+savedRealm));
                 const auto guid=row.value("guid").toString(other.guid).toLower();
                 const auto position=positions.value(guid,-1);
                 const bool confirmed=position>=0;
@@ -266,10 +274,8 @@ GameRoster fetchCharacters(const QString &client) {
                 // assign a GUID by position or treat timestamps as proof.
                 const bool recent=!positions.isEmpty() && guid.isEmpty() && time>=written;
                 if(row.value("name").toString().isEmpty()) {
-                    const auto full=folder.fileName();
-                    const int split=full.indexOf('-');
-                    row["name"]=split>0?full.left(split):full;
-                    row["realm"]=split>0?full.mid(split+1):QString{};
+                    row["name"]=first;
+                    row["realm"]=world;
                 }
                 if(confirmed && guid==other.guid.toLower() && row["class"].toString().isEmpty())
                     row["class"]=other.profession;

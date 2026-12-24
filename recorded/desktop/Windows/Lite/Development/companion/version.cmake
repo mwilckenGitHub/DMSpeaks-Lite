@@ -1,3 +1,3 @@
-set(LITE_BUILD 10)
+set(LITE_BUILD 11)
 set(LITE_VERSION "0.2.1.${LITE_BUILD}")
 set(LITE_DISPLAY "0.2.1 beta 1")
