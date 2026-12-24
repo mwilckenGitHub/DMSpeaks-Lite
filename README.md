@@ -20,8 +20,10 @@ The add-on plays saved recordings on its own. **The Windows companion is require
 
 1. Choose a character in the Windows companion. Under **Recorded dialogue**, select **Name infills**, pick a line and click **Fetch Names**.
 2. Check **Speech service** and **Pronunciation**. To change the default, open **Connections**, choose the service, then click **Save and use**. Start with **Selected line**. For a batch, choose **Matching lines for this speaker**, **Starting area**, **Nearby zones** or **All areas**.
-3. Review the phrases and request count. Choose **Fetch**, then **Listen**. Check that the name sounds natural and that the surrounding words play once.
+3. Review the phrases and request count. Choose **Fetch** for new recordings. If the pronunciation is already saved, go straight to **Listen**. Check that the name sounds natural and the surrounding words play once.
 4. With WoW closed, choose **Apply line to WoW** for the line you reviewed. Start the game, enable **Player Names** and turn on **Use my name**. To remove a personal recording, use **Restore Adventurer** in the companion.
+
+If a line says your name twice, Lite keeps the previous pair together until both replacements are ready. Resume an interrupted fetch to finish the missing part. **Listen** remembers the pronunciation you play for the preview. **Apply line to WoW** updates the game copy.
 
 ### Where the speech comes from
 
