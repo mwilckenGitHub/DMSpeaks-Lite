@@ -6,6 +6,8 @@
 
 The [add-on source and an offline playback test](recorded/) are available here. The new Windows companion and recording pack are in private testing. The [earlier Beta 12.8 downloads](https://github.com/mwilckenGitHub/DMSpeaks-Lite/releases/tag/v0.1.0-beta.12.8) belong to the Spoken-based edition. They cannot install this preview.
 
+[![Donate with PayPal](https://img.shields.io/badge/Donate_with_PayPal-003087?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/paypalme/2ManySecrets)
+
 ## What you can hear
 
 The current preview contains 4,021 dialogue records, including three world events. Its 8,987 recordings cover quest offers, progress, turn-ins, greetings and conversations. Depending on the line, you can hear your character’s class, race, gender or saved name. The add-on plays the clips in order. It uses the recorded “Adventurer” when a personal name is missing.
@@ -44,4 +46,4 @@ Choose **Read quest** or **Read dialogue** to hear the current page. Use **Stop*
 
 The earlier [build guide](BUILDING.md) and releases cover the original edition. Thanks to rustykey and the [Spoken contributors](https://github.com/rusty-key/spoken-wow) for the player and audio work that helped start this project. Codex assisted with development and testing. DM Speaks is independent of Blizzard Entertainment.
 
-[Source license](LICENSE) · [End-user agreement](EULA.md) · [Third-party notices](THIRD_PARTY.md) · [Support DM Speaks Lite](https://www.paypal.com/paypalme/2ManySecrets)
+[Source license](LICENSE) · [End-user agreement](EULA.md) · [Third-party notices](THIRD_PARTY.md)
