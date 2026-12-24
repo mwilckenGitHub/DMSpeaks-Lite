@@ -10,7 +10,10 @@ namespace lite {
 struct VoiceRoute {
     QString label, profile, identity, method, engine;
     bool inpaint=false;
+    QString installedVoice;
     bool nativeFish() const {return engine=="fish_omni" && (method=="local" || method=="ssh");}
+    bool installed() const {return engine=="installed" && method=="local";}
+    bool usesBindings() const {return !identity.isEmpty() && !nativeFish() && !installed();}
 };
 // The desktop, never the add-on or the roster file, owns speech credentials.
 class NameConnections final : public QObject {
@@ -18,7 +21,9 @@ public:
     explicit NameConnections(QString settingsPath, QWidget *parent);
     ~NameConnections() override;
     QList<VoiceRoute> routes() const;
-    void edit(QWidget *parent);
+    QString activeProfile() const;
+    // Save and use commits immediately. Closing the editor alone changes no selection.
+    bool edit(QWidget *parent);
     struct Choice {
         enum Action { Cancel, Reset, Preview } action = Cancel;
         QString text, voice, style, profile, pin, transcript;

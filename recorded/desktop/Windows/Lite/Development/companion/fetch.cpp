@@ -136,7 +136,8 @@ FetchPlan FetchPlan::build(const QList<Line> &library,const Line &selected,const
         const auto &line=*candidate.line;
         const auto &source=*candidate.source;
         const auto actor=binding(line);
-        const auto selectedVoice=route.nativeFish()?source.voice:(bulk?bindings.value(actor).trimmed():p.voice);
+        const auto selectedVoice=route.nativeFish()?source.voice:route.installed()?route.installedVoice:
+                                 (bulk?bindings.value(actor).trimmed():p.voice);
         if((selectedVoice.isEmpty() && scope!=Playback) || selectedVoice.size()>160) {++p.unmatched;continue;}
         QMap<int,QString> phrases;
         if(line.recovered) {

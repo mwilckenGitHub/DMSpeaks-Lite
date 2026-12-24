@@ -19,22 +19,34 @@ QList<VoiceRoute> NameConnections::routes() const {
     QList<VoiceRoute> list;
     for (const auto &p:d->profiles.entries) {
         const auto method=p["transport"].toString();
-        if(p["engine"]=="installed" || (method!="local" && method!="ssh" && method!="cloud")) continue;
+        if(method!="local" && method!="ssh" && method!="cloud") continue;
+        const bool installed=p["engine"]=="installed";
+        if(installed && (method!="local" || p["voice"].toString().trimmed().isEmpty() ||
+                         p["style"].toString().isEmpty())) continue;
         const auto identity=QCryptographicHash::hash(QJsonDocument(p).toJson(QJsonDocument::Compact),
                                                      QCryptographicHash::Sha256).toHex();
-        list.append({speech::profileLabel(p),Profiles::id(p),QString::fromLatin1(identity),method,p["engine"].toString(),
-                     method!="cloud" && p["engine"]=="fish_omni" && p["model"]=="drama-3"});
+        VoiceRoute route{speech::profileLabel(p),Profiles::id(p),QString::fromLatin1(identity),method,p["engine"].toString(),
+                         method!="cloud" && p["engine"]=="fish_omni" && p["model"]=="drama-3",
+                         installed?p["voice"].toString():QString{}};
+        // Prefer the active connection's completed take during whole-line playback.
+        if(route.profile==d->profiles.activeId) list.prepend(route);
+        else list.append(route);
     }
     return list;
 }
 
-static void manage(QWidget *parent, Profiles &profiles) {
+QString NameConnections::activeProfile() const { return d->profiles.activeId; }
+
+static bool manage(QWidget *parent, Profiles &profiles) {
+    bool saved=false;
     speech::ConnectionsDialog editor(parent,profiles,false);
+    editor.onSaved=[&]{saved=true;};
     editor.setWindowTitle("Lite · Speech connections");
     editor.setObjectName("speechEditor");
     editor.exec();
+    return saved;
 }
-void NameConnections::edit(QWidget *parent) { manage(parent,d->profiles); }
+bool NameConnections::edit(QWidget *parent) { return manage(parent,d->profiles); }
 
 namespace {
 class Picker final : public QDialog {

@@ -19,13 +19,15 @@ The add-on plays saved recordings on its own. **The Windows companion is require
 ## Try a name in the preview
 
 1. Choose a character in the Windows companion. Under **Recorded dialogue**, select **Name infills**, pick a line and click **Fetch Names**.
-2. Choose your speech connection and check the pronunciation. Start with **Selected line**. For a batch, choose **Matching lines for this speaker**, **Starting area**, **Nearby zones** or **All areas**.
+2. Check **Speech service** and **Pronunciation**. To change the default, open **Connections**, choose the service, then click **Save and use**. Start with **Selected line**. For a batch, choose **Matching lines for this speaker**, **Starting area**, **Nearby zones** or **All areas**.
 3. Review the phrases and request count. Choose **Fetch**, then **Listen**. Check that the name sounds natural and that the surrounding words play once.
 4. With WoW closed, choose **Apply line to WoW** for the line you reviewed. Start the game, enable **Player Names** and turn on **Use my name**. To remove a personal recording, use **Restore Adventurer** in the companion.
 
 ### Where the speech comes from
 
 Lite uses AI-generated speech. A compatible speech service can run on a capable PC or on a separate computer reached over SSH, such as a DGX Spark. On a configured local or SSH Drama 3 service, Lite automatically uses the surrounding dialogue to generate the replacement. Greetings without that context use the speaker’s voice reference. The speech host needs the compatible helper and matching references.
+
+You can also select a voice installed on your computer. Lite uses that one voice for every speaker in the selection. To match each speaker’s recorded voice, use a compatible local or SSH Fish connection.
 
 Before fetching, check where your character’s name, pronunciation, dialogue and audio will be sent. External providers may charge for requests. DM Speaks does not include a hosted name service. You can play saved recordings offline.
 

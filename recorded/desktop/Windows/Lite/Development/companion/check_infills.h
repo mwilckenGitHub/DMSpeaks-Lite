@@ -3,6 +3,7 @@
 #pragma once
 #include "fetch_ui.h"
 #include <QApplication>
+#include <QComboBox>
 #include <QSettings>
 #include <QJsonArray>
 #include <QLineEdit>
@@ -407,6 +408,96 @@ last=last.."x";check(false)
     }
     // Preload an offline refusal and cancel the real Retry dialog. No provider
     // credential, successful consent, helper dispatch or live account is used.
+    static void checkServiceSelection(QWidget *parent,const std::shared_ptr<Library> &library,
+                                      const Line &line,const Character &player) {
+        QTemporaryDir root;
+        require(root.isValid(),"service selection scratch");
+        const auto config=root.filePath("services.ini");
+        const QJsonObject cloud{{"connection_id","online"},{"name","Studio"},{"engine","fish"},
+                                {"transport","cloud"},{"model","drama-3"}};
+        const QJsonObject local{{"connection_id","desktop"},{"name","Narration"},{"engine","installed"},
+                                {"transport","local"},{"voice","flite/slt"},{"model","flite"},{"style","natural"}};
+        const QJsonObject remote{{"connection_id","remote"},{"name","Studio"},{"engine","fish_omni"},
+                                 {"model","drama-3"},{"transport","ssh"},{"host","example.invalid"},
+                                 {"port",8091},{"ssh_port",22}};
+        {
+            QSettings prefs(config,QSettings::IniFormat);
+            prefs.setValue("speech/profiles",QJsonDocument(QJsonArray{cloud,local,remote}).toJson(QJsonDocument::Compact));
+            prefs.setValue("speech/activeId","remote");
+            prefs.sync();
+            require(prefs.status()==QSettings::NoError,"save service fixture");
+        }
+        NameConnections connections(config,parent);
+        const auto services=connections.routes();
+        require(services.size()==3 && services.first().profile=="remote" && services.first().inpaint,
+                "active saved service lost to earlier provider");
+        const auto installed=std::find_if(services.cbegin(),services.cend(),[](auto &r){return r.installed();});
+        require(installed!=services.cend() && !installed->inpaint && !installed->usesBindings(),
+                "missing installed name service");
+        const auto batch=FetchPlan::build({line},line,player,*installed,{},player.name,FetchPlan::All,{});
+        require(!batch.requests.isEmpty(),"installed voice missing from area batch");
+        for(const auto &item:batch.requests)
+            require(item.voice=="flite/slt" && item.pin.isEmpty() && !item.slot,"local voice used a recorded reference");
+        Selection selection{player,line,{},root.filePath("names"),library};
+        bool passed=false,unexpected=false;
+        QTimer driver;
+        driver.setSingleShot(true);
+        QObject::connect(&driver,&QTimer::timeout,&driver,[&]{
+            auto *dialog=qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            if(!dialog) return;
+            auto *service=dialog->findChild<QComboBox*>("nameService");
+            auto *edit=dialog->findChild<QPushButton*>("nameServiceEditor");
+            auto *voice=dialog->findChild<QLineEdit*>("nameVoice");
+            auto *start=dialog->findChild<QPushButton*>("startPreview");
+            auto check=[&] {
+                if(!service || !edit || !voice || !start || service->currentData()!="remote" ||
+                   !voice->isReadOnly() || voice->text()!=FetchPlan::recordedVoice(line)) return false;
+                service->setCurrentIndex(service->findData("desktop"));
+                if(voice->text()!="flite/slt" || !voice->isReadOnly()) return false;
+                service->setCurrentIndex(service->findData("online"));
+                if(voice->isReadOnly() || !voice->text().isEmpty()) return false;
+                voice->setText("manual-test");
+                // Each action drives only the temporary editor. Never click Fetch.
+                auto manage=[&](const char *action) {
+                    bool ran=false;
+                    QTimer closer;
+                    closer.setSingleShot(true);
+                    QObject::connect(&closer,&QTimer::timeout,&closer,[&]{
+                        auto *editor=qobject_cast<QDialog*>(QApplication::activeModalWidget());
+                        if(!editor || editor==dialog) return;
+                        auto *control=action?editor->findChild<QPushButton*>(action):nullptr;
+                        ran=editor->objectName()=="speechEditor" && (!action || control);
+                        if(control) {
+                            QTimer answer;
+                            answer.setSingleShot(true);
+                            QObject::connect(&answer,&QTimer::timeout,&answer,[]{
+                                if(auto *box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                                    if(auto *yes=box->button(QMessageBox::Yes)) yes->click();
+                            });
+                            answer.start(0);
+                            control->click();
+                        }
+                        editor->reject();
+                    });
+                    closer.start(0);
+                    edit->click();
+                    return ran;
+                };
+                if(!manage(nullptr) || service->currentData()!="online" || voice->text()!="manual-test") return false;
+                if(!manage("saveSpeechConnection") || service->currentData()!="remote" ||
+                   voice->text()!=FetchPlan::recordedVoice(line)) return false;
+                if(!manage("removeSpeechConnection")) return false;
+                return service->count()==2 && service->currentIndex()==-1 && !start->isEnabled() &&
+                       connections.activeProfile().isEmpty();
+            };
+            passed=check();
+            dialog->reject();
+        });
+        driver.start(0);
+        fetchNames(parent,connections,selection,[]{return true;},[&](auto){unexpected=true;});
+        require(passed && !unexpected,"Fetch Names service changed after save, cancel or removal");
+        qInfo("PASS active SSH, same-name cloud, installed voice, editor cancel, explicit save and removal");
+    }
     static void checkRetryDialog(QWidget *parent,const std::shared_ptr<Library> &library,
                                  const Line &line,const Character &player) {
         QTemporaryDir root;

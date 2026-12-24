@@ -94,15 +94,19 @@ void fetchNames(QWidget *parent,NameConnections &connections,const Selection &s,
         return l;
     };
     label(QString("%1    ·    NPC %2    ·    Line %3").arg(s.player.displayName(),s.line.npc,s.line.id))->setObjectName("heading");
-    label("Drama 3 uses the surrounding dialogue automatically on local and SSH connections. Until a name is ready, you’ll hear Adventurer.");
+    auto *serviceNote=label("");
     auto *form=new QFormLayout;
     layout->addLayout(form);
     auto *route=new QComboBox;
+    route->setObjectName("nameService");
+    route->setPlaceholderText("Choose a speech service…");
     auto *edit=new QPushButton("Connections…");
+    edit->setObjectName("nameServiceEditor");
     auto *row=new QHBoxLayout;
     row->addWidget(route,1);row->addWidget(edit);
     form->addRow("Speech service",row);
     auto *voice=new QLineEdit;
+    voice->setObjectName("nameVoice");
     voice->setPlaceholderText("NPC voice ID or provider voice name");
     voice->setMaxLength(160);
     auto *voiceRow=new QHBoxLayout;
@@ -188,7 +192,7 @@ void fetchNames(QWidget *parent,NameConnections &connections,const Selection &s,
     auto refresh=[&] {
         const bool idle=!rendering && !queue.active() && !queue.scanning() && !debounce.isActive();
         for(auto *field:QList<QWidget*>{route,voice,name,scope,edit,unknown,close}) field->setEnabled(!queue.active());
-        remember->setEnabled(!queue.active() && !actor.isEmpty() && !active().identity.isEmpty() &&
+        remember->setEnabled(!queue.active() && !actor.isEmpty() && active().usesBindings() &&
                         (!voice->text().trimmed().isEmpty() || bindings.contains(actor)));
         remember->setText(voice->text().trimmed().isEmpty() && bindings.contains(actor)?"Forget voice":"Save for speaker");
         previousWait=queue.waitSeconds();
@@ -232,8 +236,9 @@ void fetchNames(QWidget *parent,NameConnections &connections,const Selection &s,
         QString text=rendering?"Preparing the full recording for review…":queue.detail;
         if(text.isEmpty()) {
             if(routes.isEmpty()) text="Set up a connection to fetch personal names. Recorded playback works offline.";
-            else if(!active().nativeFish() && scopeMode()>=FetchPlan::Starting && bindings.isEmpty()) text="Save a provider voice for each speaker you want to include.";
-            else if(!active().nativeFish() && scopeMode()<FetchPlan::Starting && voice->text().trimmed().isEmpty()) text="Enter the correct voice for this NPC before fetching.";
+            else if(active().identity.isEmpty()) text="Choose a speech service to fetch names.";
+            else if(active().usesBindings() && scopeMode()>=FetchPlan::Starting && bindings.isEmpty()) text="Save a provider voice for each speaker you want to include.";
+            else if(active().usesBindings() && scopeMode()<FetchPlan::Starting && voice->text().trimmed().isEmpty()) text="Enter the correct voice for this NPC before fetching.";
             else if(queue.plan.requests.isEmpty()) text="No matching name slots for this selection.";
             else if(!queue.pending()) text="Already saved. Listen to the selected line before applying it.";
             else if(queue.pending()==1) text="1 new request. Review the phrase before sending.";
@@ -266,19 +271,24 @@ void fetchNames(QWidget *parent,NameConnections &connections,const Selection &s,
     auto selectRoute=[&]{
         const auto r=active();
         bindings.clear();
-        if(!r.identity.isEmpty() && !r.nativeFish()) {
+        if(r.usesBindings()) {
             voices.beginGroup(r.identity);
             for(const auto &key:voices.childKeys()) bindings.insert(key,voices.value(key).toString());
             voices.endGroup();
         }
         QSignalBlocker block(voice);
-        remember->setVisible(!r.nativeFish());
-        voice->setReadOnly(r.nativeFish());
-        voice->setText(r.nativeFish()?FetchPlan::recordedVoice(s.line):bindings.value(actor));
+        serviceNote->setText(r.inpaint ? "Drama 3 uses the surrounding dialogue automatically. Until a name is ready, you’ll hear Adventurer." :
+            r.installed() ? "This computer will use the same installed voice for every speaker in the selection." :
+            r.nativeFish() ? "Names use the recorded voice for each speaker. Until a name is ready, you’ll hear Adventurer." :
+            r.usesBindings() ? "Choose a voice for this speaker. Area batches use the voices you save for each speaker." :
+            "Until a name is ready, you’ll hear Adventurer.");
+        remember->setVisible(r.usesBindings());
+        voice->setReadOnly(!r.usesBindings());
+        voice->setText(r.nativeFish()?FetchPlan::recordedVoice(s.line):r.installed()?r.installedVoice:bindings.value(actor));
         plan();
     };
     QObject::connect(remember,&QPushButton::clicked,&dialog,[&] {
-        if(actor.isEmpty() || active().identity.isEmpty() || active().nativeFish() || queue.active()) return;
+        if(actor.isEmpty() || !active().usesBindings() || queue.active()) return;
         const auto path=active().identity+"/"+actor;
         const auto value=voice->text().trimmed();
         if(value.isEmpty()) voices.remove(path); else voices.setValue(path,value);
@@ -286,15 +296,24 @@ void fetchNames(QWidget *parent,NameConnections &connections,const Selection &s,
         if(voices.status()!=QSettings::NoError) return status->setText("Could not save the speaker assignment.");
         selectRoute();
     });
-    auto populate=[&]{
+    auto populate=[&](const QString &preferred,bool initial){
         QSignalBlocker block(route);
         routes=connections.routes();route->clear();
-        for(const auto &r:routes) route->addItem(r.label);
+        for(const auto &r:routes) route->addItem(r.label,r.profile);
         if(routes.isEmpty()) route->addItem("No speech service configured");
+        // Only infer a service for a single legacy profile. A missing or removed
+        // choice must never silently route the next request to another host.
+        else if(initial && preferred.isEmpty() && routes.size()==1) route->setCurrentIndex(0);
+        else route->setCurrentIndex(route->findData(preferred));
         selectRoute();
     };
-    populate();
-    QObject::connect(edit,&QPushButton::clicked,&dialog,[&]{connections.edit(&dialog);populate();});
+    populate(connections.activeProfile(),true);
+    QObject::connect(edit,&QPushButton::clicked,&dialog,[&]{
+        const auto prior=active().profile;
+        const bool saved=connections.edit(&dialog);
+        if(!saved && connections.routes().size()==routes.size()) return;
+        populate(saved?connections.activeProfile():prior,false);
+    });
     QObject::connect(route,&QComboBox::currentIndexChanged,&dialog,selectRoute);
     QObject::connect(scope,&QComboBox::currentIndexChanged,&dialog,plan);
     QObject::connect(unknown,&QCheckBox::toggled,&dialog,plan);
@@ -311,7 +330,9 @@ void fetchNames(QWidget *parent,NameConnections &connections,const Selection &s,
         confirm.setText(QString("Send up to %1 requests (%2 UTF-8 bytes of text) to %3 (%4) for %5?\n\n"
             "Review each phrase and voice in the list. The provider may charge for each new request.")
             .arg(queue.pending()).arg(bytes).arg(r.label,r.method,scope->currentText()));
-        if(r.inpaint) confirm.setText(QString("Send %1 to %2 for %3?\n\nEach edit sends the revised dialogue and surrounding audio. Spark checks each take and tries up to three times if needed. Greetings without surrounding audio use the recorded voice reference.")
+        if(r.installed()) confirm.setText(QString("Generate %1 on this computer for %2?\n\nAll speakers will use %3.")
+            .arg(queue.pending()==1?QStringLiteral("1 phrase"):QString("%1 phrases").arg(queue.pending()),scope->currentText(),r.label));
+        if(r.inpaint) confirm.setText(QString("Send %1 to %2 for %3?\n\nEach edit sends the revised dialogue and surrounding audio. The speech host checks each take and tries up to three times if needed. Greetings without surrounding audio use the recorded voice reference.")
              .arg(queue.pending()==1?QStringLiteral("1 request"):QString("%1 requests").arg(queue.pending()),r.label,scope->currentText()));
         const auto approvedRevision=revision;
         if(queue.hasRejections())

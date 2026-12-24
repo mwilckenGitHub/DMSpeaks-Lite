@@ -2177,6 +2177,7 @@ void exercise(Window &w,const QString &path,const QString &oracle,const QString 
             return row.recovered && row.recovered->clip>1 && !row.sequence(w.who()).isEmpty();
         });
         check(found!=rows.cend(),"no fixed line with surrounding audio");
+        InfillTest::checkServiceSelection(&w,w.library,*found,*w.person());
         InfillTest::checkRetryDialog(&w,w.library,*found,*w.person());
         const auto before=w.line()->id;
         u.kind->setCurrentIndex(1);
@@ -2218,17 +2219,25 @@ void exercise(Window &w,const QString &path,const QString &oracle,const QString 
                scope->currentText()!="Selected line" || scope->itemText(2)!="Starting area" ||
                dialog->findChild<QCheckBox*>("nameInpainting")) {dialog->reject();return;}
             for(int i=0;i<scope->count();++i) scope->setCurrentIndex(i);
-            QTimer::singleShot(350,dialog,[&,dialog] {
-                auto *start=dialog->findChild<QPushButton*>("startPreview");
-                auto *info=dialog->findChild<QLabel*>("coverageInfo");
-                ok=start && !start->isEnabled() && info && !info->text().isEmpty();
-                if(!preview.isEmpty()) dialog->grab().save(preview+".fetch.png");
-                dialog->reject();
-            });
+            auto *start=dialog->findChild<QPushButton*>("startPreview");
+            auto *info=dialog->findChild<QLabel*>("coverageInfo");
+            auto *service=dialog->findChild<QComboBox*>("nameService");
+            auto *voice=dialog->findChild<QLineEdit*>("nameVoice");
+            if(!start || !info || !service || !voice) {dialog->reject();return;}
+            // Wait for the actual coverage scan, including a cold installed voice profile.
+            waitFor([&]{return !info->text().isEmpty() && info->text()!="Checking coverage…";});
+            if(qEnvironmentVariableIsSet("LITE_TEST_VOICE"))
+                ok=service->currentData()=="test-installed" && start->isEnabled() &&
+                   voice->isReadOnly() && voice->text()==qEnvironmentVariable("LITE_TEST_VOICE");
+            else
+                ok=service->currentData().toString().isEmpty() && !start->isEnabled();
+            if(!preview.isEmpty()) dialog->grab().save(preview+".fetch.png");
+            dialog->reject();
         });
         u.namePreview->click();
         check(ok,"Fetch Names must open on the first click after switching profiles");
-        qInfo("PASS all five name coverage options without a service");
+        qInfo("PASS all five name coverage options with %s",
+              qEnvironmentVariableIsSet("LITE_TEST_VOICE")?"the saved installed voice":"no service");
         u.search->setText("no matching name dialogue");
         check(!w.line() && w.selectNameLine() && u.search->text().isEmpty(),"blocked name search");
         u.kind->setCurrentIndex(0);
