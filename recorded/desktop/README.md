@@ -21,7 +21,9 @@ ctest --test-dir build --output-on-failure -R "^lite_profiles$"
 
 On Windows the Qt path might look like `C:/Qt/6.9.1/mingw_64`. Start the program with `build/companion/dmspeaks_lite --examples` to explore the character list with fictional profiles. On Windows, the executable ends in `.exe`.
 
-The profile test runs offline. To check the recorded library as well, add `-DLITE_ZIP="/absolute/path/to/recorded-pack.zip"` when configuring, then run `ctest --test-dir build --output-on-failure`. The library test uses synthetic responses for the queue. It checks saved names after an interrupted batch, multiple name placements, restoration of the fallback and selection of a matching line.
+The profile test runs offline. For the recorded library test, configure with `-DLITE_ZIP="/absolute/path/to/recorded-pack.zip"`. On Windows, add `-DLITE_FFMPEG_BIN="C:/path/to/ffmpeg/bin"`. Use a trusted directory containing both `ffmpeg.exe` and `ffprobe.exe`. Building places these tools beside the companion so the name encoder can find them.
+
+Build again after changing those settings and run `ctest --test-dir build --output-on-failure`. The library test uses synthetic responses for the queue. It checks the clip clock at 44.1, 48 and 96 kHz, interrupted batches, failed saves, duplicate replies, multiple name placements and restoration of the fallback.
 
 ## Files and services
 

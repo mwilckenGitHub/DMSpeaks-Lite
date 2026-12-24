@@ -1,4 +1,8 @@
 #include "transport.h"
+#include "personal.h"
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
 #include <QMediaDevices>
 #include <QAudioDevice>
 
@@ -79,7 +83,14 @@ void Transport::next() {
     boundaries.append(format.durationForBytes(pcm.buffer().size())/1000);
     auto *decoder=reader=new QAudioDecoder(this);
     auto *data=new QBuffer(decoder);
-    data->setData(queue.takeFirst());
+    const auto clip=queue.takeFirst();
+    const auto firstByte=pcm.buffer().size();
+    qint64 frames=0;
+    if(clip.startsWith("OggS")){
+        try {frames=personal::frames(clip);}
+        catch(const std::runtime_error &) {} // Other decoder-supported media use their own clock.
+    }
+    data->setData(clip);
     data->open(QIODevice::ReadOnly);
     decoder->setSourceDevice(data);
     decoder->setAudioFormat(format);
@@ -90,8 +101,23 @@ void Transport::next() {
         if(!block.isValid() || block.format()!=format) return fail("Unsupported audio format");
         pcm.buffer().append(block.constData<char>(),block.byteCount());
     });
-    connect(decoder,&QAudioDecoder::finished,this,[this,decoder,stamp]{
+    connect(decoder,&QAudioDecoder::finished,this,[this,decoder,stamp,firstByte,frames]{
         if(stamp!=revision || decoder!=reader) return;
+        // The game schedules the next clip by its 48 kHz Vorbis granule.
+        // Some Qt decoders stop up to 128 source frames early. Restore only
+        // that small interval, after conversion to the device's timebase.
+        const auto bytes=pcm.buffer().size()-firstByte;
+        if(bytes<=0) return fail("The recording contained no playable audio.");
+        if(frames>0){
+            const double scale=format.sampleRate()/48000.;
+            const double missing=frames*scale-format.framesForBytes(bytes);
+            // Rate conversion can also leave 16 frames at the lower
+            // sample rate in the filter. Allow one frame for rounding.
+            const auto filter=scale==1. ? 0. : std::ceil(16*std::max(1.,scale))+1;
+            if(missing>=.5 && missing<=std::ceil(128*scale)+filter)
+                pcm.buffer().append(format.bytesForFrames(qRound64(missing)),
+                                    format.sampleFormat()==QAudioFormat::UInt8 ? char(128) : char(0));
+        }
         reader=nullptr;
         decoder->deleteLater();
         next();

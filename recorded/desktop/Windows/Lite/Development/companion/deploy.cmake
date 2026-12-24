@@ -20,6 +20,15 @@ if(WIN32)
             install(PROGRAMS "${LITE_FFMPEG_BIN}/${tool}.exe"
                     DESTINATION "bin")
         endforeach()
+        # Name encoding uses the application folder, even in a build-tree
+        # test. Stage only the explicitly configured tools, never a PATH hit.
+        add_custom_target(lite_speech_tools
+            COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:dmspeaks_lite>"
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "${LITE_FFMPEG_BIN}/ffmpeg.exe" "${LITE_FFMPEG_BIN}/ffprobe.exe"
+                "$<TARGET_FILE_DIR:dmspeaks_lite>"
+            VERBATIM)
+        add_dependencies(dmspeaks_lite lite_speech_tools)
     endif()
     qt_generate_deploy_app_script(
         TARGET dmspeaks_lite OUTPUT_SCRIPT lite_deploy NO_TRANSLATIONS

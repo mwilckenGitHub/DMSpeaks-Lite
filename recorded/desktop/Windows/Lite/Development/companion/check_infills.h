@@ -505,6 +505,51 @@ last=last.."x";check(false)
         require(reopened.saved(0) && !reopened.saved(1) && reopened.uncertain==1 && sends==4 &&
                 reopened.state==FetchQueue::Held,"ambiguous edit was automatically retried");
         qInfo("PASS starting area inpaint pause, unsent recovery, rejection and uncertain restart");
+        // Start with the already encoded first row. Fail the next return
+        // after submission, both before and during the atomic save.
+        for(const bool storageFailure:{false,true}){
+            QTemporaryDir fault;
+            require(fault.isValid(),"temporary recovery store");
+            const auto first="/"+plan.requests.at(0).key+".take";
+            const auto second=fault.path()+"/"+plan.requests.at(1).key+".take";
+            require(QFile::copy(root.path()+first,fault.path()+first),"seed completed row");
+            int submitted=0;
+            NameConnections::Completion result;
+            auto capture=[&](NameConnections::Choice choice,NameConnections::Completion cb){
+                ++submitted;
+                require(choice.line==plan.requests.at(1).line&&choice.slot==plan.requests.at(1).slot,
+                        "resubmitted saved row");
+                result=std::move(cb);
+            };
+            FetchQueue pending(fault.path(),capture);
+            pending.check(plan);
+            pending.start();
+            require(submitted==1&&bool(result)&&pending.saved(0),"missing test submission");
+            const auto reserved=second+".reservation";
+            if(storageFailure){
+                // Keep the exact pending bytes. A directory in place of
+                // the file fails QSaveFile even under elevated test accounts.
+                require(QFile::rename(second,reserved)&&QDir().mkdir(second),"block atomic save");
+            }
+            result(storageFailure?wave():QByteArray("invalid audio"),{});
+            result({},{"late rejection",0,0,false,true});
+            wait([&]{return !pending.active();});
+            if(storageFailure)
+                require(QDir().rmdir(second)&&QFile::rename(reserved,second),"release blocked path");
+            auto held=[&](const FetchQueue &queue){
+                QFile marker(second);
+                return submitted==1&&queue.state==FetchQueue::Held&&queue.uncertain==1&&
+                    queue.saved(0)&&!queue.saved(1)&&marker.open(QIODevice::ReadOnly)&&marker.readAll()=="pending";
+            };
+            require(held(pending),"Failed take handling lost the reservation");
+            result(wave(),{});
+            require(held(pending),"late success displaced a failed take");
+            FetchQueue restart(fault.path(),capture);
+            restart.check(plan);
+            restart.start();
+            require(held(restart),"restart repeated a possibly accepted request");
+        }
+        qInfo("PASS starting area encoding and save failures preserve prior audio and block duplicate sends");
     }
     static void run(const std::shared_ptr<Library> &pack,auto wait) {
         auto &library=*pack;

@@ -2151,6 +2151,25 @@ void exercise(Window &w,const QString &path,const QString &oracle,const QString 
         }
         }
     }
+    if(w.library->retakeCatalog){
+        const auto &lines=w.library->lines;
+        const auto row=std::find_if(lines.cbegin(),lines.cend(),[](const Line &r){return r.id=="5";});
+        check(row!=lines.cend(),"missing name timing fixture");
+        const auto clip=w.library->ogg(*row,1);
+        const auto n=personal::frames(clip);
+        for(const int rate:{44100,48000,96000}){
+            QAudioFormat out;
+            out.setSampleRate(rate);out.setChannelCount(2);
+            out.setSampleFormat(rate==48000?QAudioFormat::Int16:QAudioFormat::Float);
+            Transport test;
+            test.prepare({clip,clip},out);
+            waitFor([&]{return test.state!=Transport::Loading;});
+            const auto frames=qRound64(n*(rate/48000.));
+            check(test.prepared()&&test.clipStart(1)==frames*1000/rate&&test.duration()==2*frames*1000/rate,
+                  "short Vorbis decode advanced the second clip");
+        }
+        qInfo("PASS sequential name clips follow the Ogg clock on line 5");
+    }
     InfillTest::run(w.library,waitFor);
     if(w.library->retakeCatalog) {
         const auto &rows=w.library->lines;
