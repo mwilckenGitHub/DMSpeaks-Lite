@@ -23,7 +23,8 @@ struct Line {
     bool canName() const { return recovered || hasSlot("n"); }
     bool hasSlot(const QString &key) const;
     QList<int> sequence(const Traits &who) const;
-    QString rendered(const Traits &who,const QString &name="Adventurer") const;
+    int stepForClip(int clip) const;
+    QString rendered(const Traits &who,const QString &name="Adventurer",int originalClip=0) const;
     QString file(int n) const;
 };
 struct Library {

@@ -3,6 +3,7 @@
 #include "name_recovery.h"
 #include "ui_workspace.h"
 #include "profiles.h"
+#include "race_pack.h"
 #include "name_connections.h"
 #include <QStandardPaths>
 #include <QSettings>
@@ -1406,7 +1407,7 @@ struct Window : QMainWindow {
                 else nominal+=qRound64(1000*r->durations.at(n-1));
             }
             ui.detail->setText(details.join("   ·   "));
-            auto text=r->rendered(who());
+            auto text=r->rendered(who(),"Adventurer",part);
             if(!part && !seq.isEmpty() && person() && hasPreview(*r)) {
                 text=r->rendered(who(),person()->name);
                 ui.state->setText(selectedNames==saved.applied.value(r->id)
@@ -1449,7 +1450,8 @@ struct Window : QMainWindow {
             if(!item || item->isHidden()) continue;
             const auto &row=library->lines.at(item->data(0,Qt::UserRole).toInt());
             const auto seq=row.sequence(traits);
-            for(int j=0;j<seq.size();++j) {
+            const int first=i==current ? row.stepForClip(ui.part->currentIndex())+1 : 0;
+            for(int j=first;j<seq.size();++j) {
                 auto key=row.order.at(j).key;
                 if(row.recovered && row.recovered->clip==seq[j]) key="n";
                 if(key.isEmpty() || (filter && key!=QString(" ncrg").at(filter))) continue;
@@ -1935,6 +1937,32 @@ void exercise(Window &w,const QString &path,const QString &oracle,const QString 
         u.stop->click();
         u.kind->setCurrentIndex(0);u.search->clear();
         qInfo("PASS whole-line and mixed name/class filters use identical recording slots");
+        if(catalog.first().packRevision==racepack::infillDirectory) {
+            u.search->setText("1337");
+            const auto *mixed=w.line();
+            check(mixed && mixed->id=="1337" && mixed->hasSlot("r") && mixed->hasSlot("c"),
+                  "missing mixed race/class fixture");
+            const auto assigned=w.who();
+            const int race=mixed->stepForClip(7),profession=mixed->stepForClip(22);
+            check(race==1 && profession==3 && mixed->stepForClip(0)==-1,"source order mismatch");
+            const auto alternate=assigned.value("r")=="Orc" ? "human" : "orc";
+            const auto clip=mixed->order.at(race).choices.value(alternate);
+            u.part->setCurrentIndex(clip);
+            check(clip && w.selectedSequence()==QList<int>{clip} && w.who()==assigned &&
+                  u.script->toPlainText().contains(QString("the %1 lands").arg(alternate)) &&
+                  u.script->toPlainText().contains("a "+assigned.value("c").toLower()+" to prove"),
+                  "individual race caption or profile changed");
+            w.skipInfill(false);
+            waitFor([&]{return w.player.prepared();});
+            check(!u.part->currentIndex() && w.who()==assigned &&
+                  w.player.position()==w.player.clipStart(profession) &&
+                  u.script->toPlainText()==mixed->rendered(assigned),"skip restarted the current race infill");
+            u.stop->click();
+            u.part->setCurrentIndex(22);
+            check(u.script->toPlainText().contains("a warrior to prove"),"individual class caption");
+            u.search->clear();
+            qInfo("PASS isolated race and class captions, forward skip, whole-line profile restoration");
+        }
         const auto selectedId=multi->id;
         u.search->setText(selectedId);
         u.search->clear();
@@ -2248,10 +2276,23 @@ void exercise(Window &w,const QString &path,const QString &oracle,const QString 
         u.people->setCurrentRow(originalPerson);
         qInfo("PASS first-click Fetch Names, current character, stale search and retained selection");
     }
+    {
+        Line twice;
+        twice.text="$R then $r. $g sir : madam; $N";
+        twice.order={{"r",1,{{"orc",1},{"night elf",2}}},{"r",3,{{"orc",3},{"night elf",4}}},
+                     {"g",5,{{"male",5},{"female",6}}},{"n",7,{{"adventurer",7}}}};
+        const Traits chosen{{"r","Orc"},{"g","male"}};
+        check(twice.rendered(chosen,"Kelvara",2)=="Night Elf then orc. sir Adventurer" &&
+              twice.rendered(chosen,"Kelvara",4)=="Orc then night elf. sir Adventurer" &&
+              twice.rendered(chosen,"Kelvara",6)=="Orc then orc. madam Adventurer" &&
+              twice.rendered(chosen,"Kelvara")=="Orc then orc. sir Kelvara",
+              "original clip caption changed another occurrence or used a personal take");
+    }
     if(!oracle.isEmpty()) {
         QFile f(oracle);
         check(f.open(QIODevice::ReadOnly),"reference file");
-        auto rows=QJsonDocument::fromJson(f.readAll()).object().value("rows").toObject();
+        const auto reference=QJsonDocument::fromJson(f.readAll()).object();
+        const auto rows=reference.value("rows").toObject();
         int count=0;
         for(const auto &line:w.library->lines) {
             const auto cases=rows.value(line.id).toArray();
@@ -2265,6 +2306,50 @@ void exercise(Window &w,const QString &path,const QString &oracle,const QString 
             }
         }
         qInfo("PASS %d native vs Lua choices",count);
+        if(reference.contains("mixed")) {
+            // Exercise actual preview resolution with distinct markers in place of
+            // personal audio, including repeated slots and names in a fixed clip.
+            const auto expected=reference.value("mixed").toObject();
+            const auto originalAudio=w.nameAudio;
+            const auto originalLine=w.previewLine;
+            int examined=0, overlays=0, lines=0;
+            for(const auto &row:w.library->lines) {
+                if(!row.canName() && !row.hasSlot("c") && !row.hasSlot("r") &&
+                   !row.hasSlot("g") && row.fixedGender.isEmpty()) continue;
+                const auto combos=expected.value(row.id).toArray();
+                check(!combos.isEmpty(),"missing mixed reference");
+                ++lines;
+                w.previewLine=row.id;
+                w.nameAudio.clear();
+                for(const auto &step:row.order) {
+                    if(step.key!="n" && !(row.recovered && step.fallback==row.recovered->clip)) continue;
+                    const auto file=row.file(step.fallback);
+                    w.nameAudio.insert(file,("Name-"+file).toUtf8());
+                    ++overlays;
+                }
+                const auto labeled=w.namesFor(row);
+                for(const auto &item:combos) {
+                    const auto a=item.toArray();
+                    check(a.size()==6 && a.at(3).isBool(),"invalid mixed case");
+                    const Traits subject{{"c",a.at(0).toString()},{"r",a.at(1).toString()},{"g",a.at(2).toString()}};
+                    const bool named=a.at(3).toBool();
+                    QStringList files;
+                    for(int n:row.sequence(subject))
+                        files << (named && labeled.contains(n) ? QString::fromUtf8(labeled.value(n)) : row.file(n));
+                    const auto caption=files.empty() ? QString{} :
+                        row.rendered(subject,named && !labeled.isEmpty() ? "Kelvara" : "Adventurer").simplified();
+                    if(files.join(",")!=a.at(4).toString() || caption!=a.at(5).toString()) {
+                        qWarning()<<row.id<<subject<<files<<caption<<a;
+                        check(false,"preview clips or caption differ from the mixed reference");
+                    }
+                    ++examined;
+                }
+            }
+            w.nameAudio=originalAudio;
+            w.previewLine=originalLine;
+            check(lines==expected.size() && examined>0,"unexpected mixed rows");
+            qInfo("PASS %d mixed cases on %d lines using %d distinct name clips",examined,lines,overlays);
+        }
     }
     int nameSlots=0, namedRows=0;
     for(const auto &record:w.library->lines) if(record.hasSlot("n")) {

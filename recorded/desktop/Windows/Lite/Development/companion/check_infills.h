@@ -671,6 +671,16 @@ last=last.."x";check(false)
             const auto edits=FetchPlan::build(library.lines,line,anonymous,contextual,"",anonymous.name,FetchPlan::All,{});
             checkStartingRecovery(FetchPlan::build(library.lines,line,player,contextual,"",player.name,
                                                     FetchPlan::Starting,{}),wait);
+            // Only greetings without adjacent speech may share a request.
+            const auto hello=edits.placements.value("9287"), other=edits.placements.value("9288");
+            const auto repeated=edits.placements.value("813");
+            require(hello.size()==1 && other.size()==1 && repeated.size()==2 &&
+                    hello.first()==other.first() && !edits.requests.at(hello.first()).slot &&
+                    repeated.first()!=repeated.last() && !repeated.values().contains(hello.first()) &&
+                    edits.requests.at(repeated.first()).slot==repeated.firstKey() &&
+                    edits.requests.at(repeated.last()).slot==repeated.lastKey(),
+                    "ordinary greetings or independent contextual edits grouped incorrectly");
+            qInfo("PASS two ordinary greetings and two contextual edits use three requests");
             // Validate the actual stock Ogg and transcript for each edit without sending speech.
             const Selection selection{anonymous,line,{},{},pack};
             QSet<QString> keys;

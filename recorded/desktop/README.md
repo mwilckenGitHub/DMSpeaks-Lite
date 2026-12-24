@@ -25,6 +25,18 @@ The profile test runs offline. For the recorded library test, configure with `-D
 
 Build again after changing those settings and run `ctest --test-dir build --output-on-failure`. The library test uses synthetic responses for the queue. It checks the clip clock at 44.1, 48 and 96 kHz, interrupted batches, failed saves, duplicate replies, multiple name placements and restoration of the fallback.
 
+## Compare the companion with the in-game queue
+
+The library test also switches characters during playback. On a line with both a race and a class, choosing an original race clip shows that clip’s wording. **Skip** advances to the next matching infill in dialogue order. **Whole line** returns to the current character and any available personal recording.
+
+For a more extensive offline comparison, use the matching recorded ZIP, Python 3 and the Lua 5.4 shared library on Linux. From this directory, with your Qt kit on the library path, run
+
+```sh
+python3 Windows/Lite/Development/lite-spark/test_mixed.py /path/to/recorded-pack.zip build/companion/dmspeaks_lite
+```
+
+The test verifies the Lua inputs, runs the add-on with a simulated clock and compares 8,087 individual choices and 5,959 combined cases against the companion. It checks captions, repeated names, race and class combinations, gender restrictions, missing traits and realm isolation. Synthetic clip identifiers stand in for a player’s personal recordings. No speech service or game client is required. This checks selection and timing. Listen to the assembled line to judge pronunciation and pacing.
+
 ## Files and services
 
 - The public build draws geometric profile markers. The game artwork, recorded dialogue ZIP, voice samples, player files and service credentials are separate.

@@ -83,12 +83,22 @@ bool Line::hasSlot(const QString &key) const {
     return false;
 }
 
-QString Line::rendered(const Traits &who,const QString &name) const {
+// Clip numbers enumerate every alternative, while playback uses one per step.
+int Line::stepForClip(int clip) const {
+    if(clip>0) for(int i=0;i<order.size();++i) {
+        const auto &step=order.at(i);
+        if(step.fallback==clip || !step.choices.key(clip).isEmpty()) return i;
+    }
+    return -1;
+}
+
+QString Line::rendered(const Traits &who,const QString &name,int originalClip) const {
     static const QRegularExpression markers(R"(\$([gG])([^:;]*):([^;]*);|\$([cCnNrR]))");
     QString result;
     int start=0;
     qsizetype next=0;
-    const bool speech=sequence(who).isEmpty();
+    const int selected=stepForClip(originalClip);
+    const bool speech=originalClip==0 && sequence(who).isEmpty();
     for (auto it=markers.globalMatch(text);it.hasNext();) {
         auto m=it.next();
         result+=text.mid(start,m.capturedStart()-start);
@@ -97,15 +107,24 @@ QString Line::rendered(const Traits &who,const QString &name) const {
         auto key=token.isEmpty()?QString("g"):token.toLower();
         while (next<order.size() && order.at(next).key.isEmpty()) ++next;
         const Step *slot=next<order.size() && order.at(next).key==key ? &order.at(next++) : nullptr;
+        // An isolated source clip can differ from the current character. Change
+        // only the matching occurrence, including on repeated race/class slots.
+        const auto choice=slot && selected>=0 && slot==&order.at(selected)
+                ? slot->choices.key(originalClip) : QString{};
         if (key=="g") {
-            auto sex=who.value("g").toLower();
+            auto sex=choice.isEmpty()?who.value("g").toLower():choice;
+            if(originalClip && !fixedGender.isEmpty()) sex=fixedGender;
             result+=sex=="male" ? m.captured(2).trimmed() :
                     sex=="female" ? m.captured(3).trimmed() : QStringLiteral("[choose gender]");
         } else if (key=="n") {
-            result+=(slot || recovered) && !speech ? name : "Adventurer";
+            result+=(slot || recovered) && !speech && !originalClip ? name : "Adventurer";
         } else {
             QString trait=who.value(key);
-            if (!speech && (!slot || !slot->choices.contains(trait.toLower())))
+            if (!choice.isEmpty()) {
+                auto words=choice.split(' ',Qt::SkipEmptyParts);
+                for(auto &word:words) word[0]=word.at(0).toUpper();
+                trait=words.join(' ');
+            } else if (!speech && (!slot || !slot->choices.contains(trait.toLower())))
                 trait=key=="c" ? "Traveler" : "Adventurer";
             result+=token==key ? trait.toLower() : trait;
         }
